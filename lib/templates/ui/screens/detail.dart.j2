@@ -1,0 +1,66 @@
+// GENERATED CODE - DO NOT EDIT BY HAND. Screen: {{ s.name }} (detail)
+// ignore_for_file: unused_import, unused_local_variable
+import 'package:flutter/material.dart';
+
+import '../../core/api_exceptions.dart';
+import '../../core/app_container.dart';
+import '../../core/nav.dart';
+import '../../core/ui_utils.dart';
+
+class {{ s.name }} extends StatefulWidget {
+  const {{ s.name }}({super.key, this.params = const {}});
+  final Map<String, String> params;
+
+  @override
+  State<{{ s.name }}> createState() => _{{ s.name }}State();
+}
+
+class _{{ s.name }}State extends State<{{ s.name }}> {
+  Map<String, dynamic>? _json;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() => _error = null);
+    try {
+      final r = await {{ s.call }};
+      final j = jsonOf(r);
+      if (!mounted) return;
+      setState(() => _json = j is Map ? Map<String, dynamic>.from(j) : <String, dynamic>{});
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() => _error = e.message);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final Widget body = _error != null
+        ? ErrorView(message: _error!, onRetry: _load)
+        : _json == null
+            ? const Center(child: CircularProgressIndicator())
+            : DetailView(data: _json!, fields: const [{% for f in s.fields %}{{ f }}, {% endfor %}]);
+    return Scaffold(
+      appBar: AppBar(
+        title: Text({{ s.title|quote }}),
+        actions: [
+{% for a in s.actions %}
+          IconButton(
+            icon: const Icon(Icons.{{ a.icon }}),
+            tooltip: {{ a.tooltip|quote }},
+            onPressed: () async {
+              {{ a.action.code }}
+            },
+          ),
+{% endfor %}
+        ],
+      ),
+      body: body,
+    );
+  }
+}

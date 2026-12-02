@@ -1,0 +1,25 @@
+// GENERATED CODE - DO NOT EDIT BY HAND. Routes (GetX). Auth redirects live in GeneratedApp.
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+
+{% for r in ui.routes %}
+import 'screens/{{ r.file }}.dart';
+{% endfor %}
+
+Map<String, String> _params() => {
+      for (final e in Get.parameters.entries)
+        if (e.value != null) e.key: e.value!,
+    };
+
+final List<GetPage<dynamic>> appPages = [
+  GetPage<dynamic>(name: '/splash', page: () => const _Splash()),
+{% for r in ui.routes %}
+  GetPage<dynamic>(name: {{ r.pathLiteral }}, page: () => {{ r.name }}(params: _params())),
+{% endfor %}
+];
+
+class _Splash extends StatelessWidget {
+  const _Splash();
+  @override
+  Widget build(BuildContext context) => const Scaffold(body: Center(child: CircularProgressIndicator()));
+}

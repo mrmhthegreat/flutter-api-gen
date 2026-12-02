@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        sdk: [stable, '3.12.2']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: ${{ matrix.sdk }}
+      - run: dart pub get
+      - run: dart format --output=none --set-exit-if-changed lib bin test/*.dart test/consumer/tool
+      - run: dart analyze --fatal-infos
+      # includes the compile matrix and the runtime smoke test (needs network for the harness's `pub get`)
+      - run: dart test
+
+  # The authority for UI code: real Flutter, real packages, every stack.
+  flutter-compile:
+    needs: test
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        sm: [riverpod, bloc, getx, provider]
+        storage: [secure_storage, shared_preferences]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dart-lang/setup-dart@v1
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: dart pub get
+      - name: Create a Flutter app and generate into it
+        run: |
+          flutter create --empty --project-name sample sample
+          cp -r example/docs sample/docs
+          sed -e "s/state_management: riverpod/state_management: ${{ matrix.sm }}/" \
+              -e "s/local_storage: secure_storage/local_storage: ${{ matrix.storage }}/" \
+              example/app.yaml > sample/app.yaml
+          cd sample
+          PKGS=$(dart run ../bin/apigen.dart generate -c app.yaml | sed -n 's/.*flutter pub add //p')
+          flutter pub add $PKGS
+          cat > lib/main.dart <<'DART'
+          import 'package:flutter/material.dart';
+          import 'package:flutter_dotenv/flutter_dotenv.dart';
+          import 'generated/generated.dart';
+
+          Future<void> main() async {
+            await dotenv.load(isOptional: true);
+            runApp(const GeneratedApp());
+          }
+          DART
+          flutter pub get
+          flutter analyze --no-fatal-infos

@@ -1,0 +1,82 @@
+// GENERATED CODE - DO NOT EDIT BY HAND.
+// Wires storage -> client -> services. Replace `AppContainer.instance` in tests.
+import 'package:dio/dio.dart';
+
+import 'api_client.dart';
+import 'token_storage.dart';
+{% if hasEndpoints %}
+import '../api/api_service.dart';
+{% endif %}
+{% if graphql.on %}
+import '../graphql/graphql_service.dart';
+{% endif %}
+{% if authOn %}
+import '../auth/auth_repository.dart';
+{% endif %}
+
+class AppContainer {
+  AppContainer._({
+    required this.storage,
+    required this.client,
+{% if hasEndpoints %}
+    required this.api,
+{% endif %}
+{% if graphql.on %}
+    required this.graphql,
+{% endif %}
+{% if authOn %}
+    required this.auth,
+{% endif %}
+  });
+
+  static AppContainer? _instance;
+  static AppContainer get instance => _instance ??= AppContainer.create();
+  static set instance(AppContainer value) => _instance = value;
+
+  final KeyValueStore storage;
+  final ApiClient client;
+{% if hasEndpoints %}
+  final ApiService api;
+{% endif %}
+{% if graphql.on %}
+  final GraphqlService graphql;
+{% endif %}
+{% if authOn %}
+  final AuthRepository auth;
+{% endif %}
+
+  /// Social sign-in hooks. Register a callback that returns the provider token
+  /// (e.g. a Google ID token) and the generated "Continue with ..." buttons use it:
+  /// `AppContainer.instance.socialTokenProviders['google'] = () async => token;`
+  final Map<String, Future<String?> Function()> socialTokenProviders = {};
+
+  factory AppContainer.create({KeyValueStore? storage, Dio? dio}) {
+    final store = storage ?? TokenStorage();
+{% if authOn %}
+    late final AuthRepository auth;
+    final client = ApiClient(
+      storage: store,
+      dio: dio,
+{% if auth.on401 %}
+      onUnauthorized: () => auth.refreshSession(),
+{% endif %}
+    );
+    auth = AuthRepository(client: client, storage: store);
+{% else %}
+    final client = ApiClient(storage: store, dio: dio);
+{% endif %}
+    return AppContainer._(
+      storage: store,
+      client: client,
+{% if hasEndpoints %}
+      api: ApiService(client),
+{% endif %}
+{% if graphql.on %}
+      graphql: GraphqlService(client),
+{% endif %}
+{% if authOn %}
+      auth: auth,
+{% endif %}
+    );
+  }
+}

@@ -1,0 +1,87 @@
+// GENERATED CODE - DO NOT EDIT BY HAND.
+import 'dart:async';
+
+import 'package:dio/dio.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
+{% if client.connectivity %}
+import 'package:connectivity_plus/connectivity_plus.dart';
+{% endif %}
+
+import 'api_exceptions.dart';
+import 'auth_interceptor.dart';
+import 'token_storage.dart';
+
+/// Return true if the session was refreshed and the request should be retried.
+typedef RefreshHandler = Future<bool> Function();
+
+class ApiClient {
+  ApiClient({required KeyValueStore storage, this.onUnauthorized, Dio? dio})
+      : _dio = dio ?? Dio() {
+    _dio.options
+      ..baseUrl = {{ client.baseUrl }}
+      ..connectTimeout = const Duration(milliseconds: {{ client.timeoutMs }})
+      ..receiveTimeout = const Duration(milliseconds: {{ client.timeoutMs }})
+      ..headers.addAll({
+{% for h in client.headers %}
+        {{ h.key|quote }}: {{ h.value }},
+{% endfor %}
+      });
+    _dio.interceptors.add(AuthInterceptor(storage));
+{% if client.logging %}
+    _dio.interceptors.add(LogInterceptor(requestBody: true, responseBody: true));
+{% endif %}
+  }
+
+  final Dio _dio;
+  final RefreshHandler? onUnauthorized;
+  static const int maxRetries = {{ client.maxRetries }};
+  static const _retryCodes = <int>{ {% for c in client.retryCodes %}{{ c }}, {% endfor %} };
+
+  Future<Response<T>> request<T>(
+    String method,
+    String path, {
+    Object? data,
+    Map<String, dynamic>? query,
+    String auth = 'guest',
+  }) async {
+{% if client.connectivity %}
+    final conn = await Connectivity().checkConnectivity();
+    if (conn.contains(ConnectivityResult.none)) throw NetworkException();
+{% endif %}
+    var attempt = 0;
+    var refreshed = false;
+    while (true) {
+      try {
+        return await _dio.request<T>(
+          path,
+          data: data,
+          queryParameters: query,
+          options: Options(method: method, extra: {'auth': auth}),
+        );
+      } on DioException catch (e) {
+        final status = e.response?.statusCode;
+        if (status == 401 && !refreshed && auth != 'guest' && onUnauthorized != null) {
+          refreshed = true;
+          if (await onUnauthorized!()) continue;
+        }
+        final retryable = status != null
+            ? _retryCodes.contains(status)
+            : e.type == DioExceptionType.connectionTimeout ||
+                e.type == DioExceptionType.receiveTimeout ||
+                e.type == DioExceptionType.sendTimeout ||
+                e.type == DioExceptionType.connectionError;
+        // NOTE: multipart FormData cannot be re-sent; only retry non-file requests.
+        if (retryable && attempt < maxRetries && data is! FormData) {
+          attempt++;
+          final ra = int.tryParse(e.response?.headers.value('retry-after') ?? '');
+          await Future<void>.delayed(ra != null
+              ? Duration(seconds: ra)
+              : Duration(milliseconds: 500 * (1 << (attempt - 1))));
+          continue;
+        }
+        if (e.response != null) throw exceptionFor(status, e.response!.data);
+        throw ApiException(e.message ?? 'Network error');
+      }
+    }
+  }
+}

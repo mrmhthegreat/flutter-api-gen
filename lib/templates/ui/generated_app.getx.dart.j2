@@ -1,0 +1,62 @@
+// GENERATED CODE - DO NOT EDIT BY HAND.
+// Drop-in root widget:  runApp(const GeneratedApp());
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+
+import '../core/app_container.dart';
+{% if authOn %}
+import '../auth/auth_repository.dart';
+{% endif %}
+import 'app_router.dart';
+import 'app_theme.dart';
+
+class GeneratedApp extends StatefulWidget {
+  const GeneratedApp({super.key, this.title = {{ package|quote }}});
+  final String title;
+
+  @override
+  State<GeneratedApp> createState() => _GeneratedAppState();
+}
+
+class _GeneratedAppState extends State<GeneratedApp> {
+{% if authOn %}
+  static const _public = <String>{ {% for r in ui.publicRoutes %}{{ r }}, {% endfor %} };
+  final _auth = AppContainer.instance.auth;
+
+  @override
+  void initState() {
+    super.initState();
+    _auth.addListener(_onAuth);
+{% if ui.checkOnStart %}
+    _auth.checkAuth();
+{% endif %}
+  }
+
+  @override
+  void dispose() {
+    _auth.removeListener(_onAuth);
+    super.dispose();
+  }
+
+  void _onAuth() {
+    final st = _auth.status;
+    if (st == AuthStatus.unknown) return;
+    final cur = Get.currentRoute;
+    if (st == AuthStatus.unauthenticated && {{ 'true' if ui.guard else 'false' }} && !_public.contains(cur)) {
+      Get.offAllNamed<void>({{ ui.login }});
+    } else if (st == AuthStatus.authenticated && (_public.contains(cur) || cur == '/splash')) {
+      Get.offAllNamed<void>({{ ui.home }});
+    }
+  }
+
+{% endif %}
+  @override
+  Widget build(BuildContext context) => GetMaterialApp(
+        title: widget.title,
+        initialRoute: {{ "'/splash'" if authOn and ui.guard else ui.home }},
+        getPages: appPages,
+        theme: buildTheme(Brightness.light),
+        darkTheme: buildTheme(Brightness.dark),
+        themeMode: appThemeMode,
+      );
+}

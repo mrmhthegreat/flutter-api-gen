@@ -1,0 +1,153 @@
+// GENERATED CODE - DO NOT EDIT BY HAND.
+import 'package:flutter/material.dart';
+
+/// Model(s) -> JSON-like value. Works for generated models and lists of them.
+Object? jsonOf(Object? v) {
+  if (v == null || v is num || v is String || v is bool || v is Map) return v;
+  if (v is List) return v.map(jsonOf).toList();
+  return (v as dynamic).toJson();
+}
+
+/// Reads a dotted path (`data.items`) out of decoded JSON.
+Object? dig(Object? data, String? path) {
+  if (path == null || path.isEmpty) return data;
+  Object? cur = data;
+  for (final k in path.split('.')) {
+    if (cur is Map) {
+      cur = cur[k];
+    } else {
+      return null;
+    }
+  }
+  return cur;
+}
+
+/// `total_websites` / `totalWebsites` -> `Total websites`.
+String prettyLabel(String key) {
+  final spaced = key
+      .replaceAllMapped(RegExp(r'([a-z0-9])([A-Z])'), (m) => '${m[1]} ${m[2]}')
+      .replaceAll(RegExp(r'[_\-]+'), ' ')
+      .trim()
+      .toLowerCase();
+  return spaced.isEmpty ? key : spaced[0].toUpperCase() + spaced.substring(1);
+}
+
+String display(Object? v) {
+  if (v == null) return '';
+  if (v is Map || v is List) return v.toString();
+  return '$v';
+}
+
+void showSnack(BuildContext context, String message) =>
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+
+Future<bool> confirmDialog(BuildContext context, String message) async {
+  final r = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      content: Text(message),
+      actions: [
+        TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Cancel')),
+        TextButton(onPressed: () => Navigator.of(ctx).pop(true), child: const Text('Confirm')),
+      ],
+    ),
+  );
+  return r ?? false;
+}
+
+class ErrorView extends StatelessWidget {
+  const ErrorView({super.key, required this.message, this.onRetry});
+  final String message;
+  final VoidCallback? onRetry;
+
+  @override
+  Widget build(BuildContext context) => Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Text(message, textAlign: TextAlign.center),
+            if (onRetry != null) TextButton(onPressed: onRetry, child: const Text('Retry')),
+          ]),
+        ),
+      );
+}
+
+/// Cards for the scalar entries of a JSON object.
+class MetricGrid extends StatelessWidget {
+  const MetricGrid({super.key, required this.data, this.fields = const []});
+  final Object? data;
+  final List<String> fields;
+
+  @override
+  Widget build(BuildContext context) {
+    final map = data is Map ? data! as Map : const {};
+    final keys = fields.isNotEmpty ? fields : map.keys.map((k) => '$k').toList();
+    return Wrap(
+      spacing: 12,
+      runSpacing: 12,
+      children: [
+        for (final k in keys)
+          if (map[k] is! Map && map[k] is! List)
+            SizedBox(
+              width: 160,
+              child: Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(display(map[k]), style: Theme.of(context).textTheme.headlineSmall),
+                    const SizedBox(height: 4),
+                    Text(prettyLabel(k)),
+                  ]),
+                ),
+              ),
+            ),
+      ],
+    );
+  }
+}
+
+class ActivityList extends StatelessWidget {
+  const ActivityList({super.key, required this.data, required this.titleField, this.subtitleField});
+  final Object? data;
+  final String titleField;
+  final String? subtitleField;
+
+  @override
+  Widget build(BuildContext context) {
+    final items = data is List ? data! as List : const [];
+    if (items.isEmpty) return const Padding(padding: EdgeInsets.all(16), child: Text('No activity yet'));
+    return Column(children: [
+      for (final it in items)
+        if (it is Map)
+          ListTile(
+            title: Text(display(it[titleField])),
+            subtitle: subtitleField == null ? null : Text(display(it[subtitleField])),
+          ),
+    ]);
+  }
+}
+
+class SectionTitle extends StatelessWidget {
+  const SectionTitle(this.text, {super.key});
+  final String text;
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(0, 16, 0, 8),
+        child: Text(text, style: Theme.of(context).textTheme.titleMedium),
+      );
+}
+
+/// Key/value list for one JSON object.
+class DetailView extends StatelessWidget {
+  const DetailView({super.key, required this.data, this.fields = const []});
+  final Map<String, dynamic> data;
+  final List<String> fields;
+
+  @override
+  Widget build(BuildContext context) {
+    final keys = fields.isNotEmpty ? fields : data.keys.toList();
+    return ListView(children: [
+      for (final k in keys) ListTile(title: Text(prettyLabel(k)), subtitle: Text(display(data[k]))),
+    ]);
+  }
+}

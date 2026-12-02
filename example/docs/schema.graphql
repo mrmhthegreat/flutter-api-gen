@@ -1,0 +1,32 @@
+"""Demo schema"""
+scalar DateTime
+
+enum Status { ACTIVE PENDING }
+
+type User {
+  id: ID!
+  name: String!
+  email: String
+}
+
+type Website {
+  id: ID!
+  name: String!
+  url: String!
+  status: Status!
+  createdAt: DateTime
+}
+
+input CreateWebsiteInput {
+  name: String!
+  url: String!
+}
+
+type Query {
+  me: User!
+  websites(limit: Int): [Website!]!
+}
+
+type Mutation {
+  createWebsite(input: CreateWebsiteInput!): Website!
+}

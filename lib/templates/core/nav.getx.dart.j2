@@ -1,0 +1,22 @@
+// GENERATED CODE - DO NOT EDIT BY HAND. Navigation facade (GetX).
+import 'package:flutter/widgets.dart';
+import 'package:get/get.dart';
+
+class AppNav {
+  const AppNav._();
+
+  static Future<T?> push<T>(BuildContext context, String path) async => Get.toNamed<T>(path);
+  static void go(BuildContext context, String path) => Get.offAllNamed<void>(path);
+
+  static void pop<T>(BuildContext context, [T? result]) {
+    if (Navigator.of(context).canPop()) Get.back<T>(result: result);
+  }
+
+  static void popOr<T>(BuildContext context, String fallback, [T? result]) {
+    if (Navigator.of(context).canPop()) {
+      Get.back<T>(result: result);
+    } else {
+      Get.offAllNamed<void>(fallback);
+    }
+  }
+}

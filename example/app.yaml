@@ -1,0 +1,294 @@
+# ==============================================================================
+# flutter_api_gen — app.yaml     (offline & deterministic: NO live API calls)
+#
+#   apigen validate -c app.yaml        check everything, list ALL problems
+#   apigen generate -c app.yaml        generate (add --dry-run to preview)
+#
+# LEGEND  [C] required  [D] default  [O] optional  [!] pitfall
+#
+# `${VAR}` / `${VAR:-fallback}` is NOT resolved at generation time: it becomes a
+# runtime `dotenv.env['VAR']` lookup, so secrets never end up in generated code.
+# [!] ALWAYS quote them: value: "${VAR}"  (unquoted braces break YAML flow maps).
+# ==============================================================================
+
+name: my_app_api                         # [C] used in generated file headers
+output_dir: lib/generated                # [D]
+
+project:
+  state_management: riverpod             # [D] riverpod | bloc | getx | provider
+  routing: go_router                     # [D] go_router | getx   (getx state => getx routing)
+  local_storage: secure_storage          # [D] secure_storage | shared_preferences
+  # templates_dir: ./my_templates        # [O] your .j2 files override built-ins (see `apigen eject`)
+
+generation:
+  generate_auth_controller: true         # [D] state-management adapter over AuthRepository
+  generate_screens: true                 # [D false] needs ui_config.screens
+
+model_options:
+  snake_case_to_camel: true              # [D] created_at -> createdAt
+  generate_equality: true                # [D] == / hashCode
+  generate_toString: true                # [D]
+  nullable_by_default: false             # [O] true = every field inferred from a mock becomes T?
+
+client_config:
+  base_url: "${API_BASE_URL:-https://api.example.com}"
+  timeout_ms: 30000
+  max_retries: 3
+  retry_status_codes: [408, 429, 500, 502, 503, 504]
+  logging: true
+  enable_connectivity_check: true        # needs connectivity_plus >= 6
+  global_headers:
+    Accept: application/json
+    X-Client-Version: "1.0.0"
+
+# ------------------------------------------------------------------------------
+# AUTH PROFILES — endpoints pick one with `auth: <name>`
+# [!] bearer.token.storage_key MUST equal auth_flow.token_storage.token_key
+# ------------------------------------------------------------------------------
+auth_profiles:
+  guest: { type: none }
+  basic:
+    type: basic
+    username: { value: "${BASIC_USER}" }
+    password: { value: "${BASIC_PASS}" }
+  api_key:
+    type: header
+    headers:
+      X-API-Key: { source: env, value: "${API_KEY}" }     # source: env | static | storage
+  bearer:
+    type: bearer
+    token: { name: Bearer, storage_key: auth_token }
+  signature:
+    type: custom
+    headers:
+      X-API-Key:   { source: env, value: "${API_KEY}" }
+      X-Timestamp: { source: auto, compute: timestamp_iso8601 }   # | unix_epoch_ms | uuid_v4
+      X-Signature: { source: computed, compute: hmac_signature }
+    signature_config:
+      secret: { value: "${SIGN_SECRET}" }
+      algorithm: hmac_sha256                                      # | hmac_sha512 | sha256
+      fields: [X-API-Key, X-Timestamp]                            # joined with '|'
+
+auth_flow:
+  enabled: true
+  token_storage: { token_key: auth_token, refresh_token_key: refresh_token, user_key: user_profile }
+  login:    { endpoint: login, token_path: token, refresh_token_path: refresh_token, user_path: user }
+  register: { endpoint: register, redirect_route: /login }
+  refresh:  { enabled: true, endpoint: refreshToken, on_401: true }
+  logout:   { endpoint: logout }
+  social_login:
+    google: { enabled: true, endpoint: googleLogin, client_id: "${GOOGLE_CLIENT_ID}" }
+  routes: { login_route: /login, home_route: /home }
+  check_auth_on_start: true
+  redirect_if_not_authenticated: true
+
+error_handling:
+  400: { exception: BadRequestException, message_path: error.message }
+  401: { exception: UnauthorizedException, message: "Authentication required" }
+  403: { exception: ForbiddenException }
+  404: { exception: NotFoundException }
+  422: { exception: ValidationException, errors_path: errors }
+  429: { exception: RateLimitException, retry_after_path: retry_after }
+  500: { exception: ServerException }
+
+pagination:                               # defaults for paginated_list screens
+  default_limit: 20
+  limit_param: limit
+  page_param: page
+  offset_param: offset
+
+# ------------------------------------------------------------------------------
+# IMPORT SOURCES (all optional). Imported endpoints are merged UNDER `endpoints:`
+# below: same name => your keys win (e.g. override just `auth:`); `enabled: false`
+# drops an imported endpoint.
+# ------------------------------------------------------------------------------
+api_sources:
+  openapi:                                # OpenAPI 3.x or Swagger 2.0 (file or http(s) URL)
+    enabled: true
+    source: ./docs/openapi.yaml
+    include_tags: [websites]              # [] = everything
+    # exclude_operations: [health]
+    # auth_map: { BearerAuth: bearer }    # security scheme -> auth profile
+    # default_auth: bearer
+  postman:                                # Collection v2.1
+    enabled: true
+    collection: ./docs/my_api.postman_collection.json
+    environment: ./docs/dev.postman_environment.json   # resolves {{vars}} in paths
+    default_auth: bearer
+
+graphql:                                  # typed operations over your Dio client
+  enabled: true
+  endpoint: /graphql
+  schema_source: ./docs/schema.graphql    # SDL: response models are typed from the selection set
+  operations:
+    getUserDashboard:
+      auth: bearer
+      document: |
+        query GetUserDashboard($limit: Int = 10) {
+          me { id name email }
+          websites(limit: $limit) { id name url status }
+        }
+    createWebsiteMutation:
+      auth: bearer
+      document: |
+        mutation CreateWebsite($input: CreateWebsiteInput!) {
+          createWebsite(input: $input) { id name url status createdAt }
+        }
+
+# ------------------------------------------------------------------------------
+# ENDPOINTS — response shape comes from ONE of (checked in this order):
+#   schema:         explicit types ("String", "int?", "List<String>", nested maps)
+#   mock_response:  an example payload, types inferred
+#   (neither)       the method returns Future<void>
+# Param types: String int double bool DateTime File List<..> Map<String, dynamic>
+# (suffix ? = optional).  File => multipart/form-data
+# ------------------------------------------------------------------------------
+endpoints:
+  login:
+    path: /api/auth/login
+    method: POST
+    auth: guest
+    body_params: { email: String, password: String }
+    schema:
+      token: String
+      refresh_token: String
+      user: { id: int, email: String, name: String, role: "String?" }
+
+  register:
+    path: /api/auth/register
+    method: POST
+    auth: guest
+    body_params: { name: String, email: String, password: String }
+    mock_response: { id: 1, email: "new@example.com", name: "New User" }
+
+  refreshToken:
+    path: /api/auth/refresh
+    method: POST
+    auth: guest
+    body_params: { refresh_token: String }
+    schema: { token: String, refresh_token: String }
+
+  logout:
+    path: /api/auth/logout
+    method: POST
+    auth: bearer
+
+  googleLogin:
+    path: /api/auth/google
+    method: POST
+    auth: guest
+    body_params: { id_token: String }
+    schema:
+      token: String
+      refresh_token: "String?"
+      user: { id: int, email: String, name: String }
+
+  getDashboard:
+    path: /api/dashboard
+    method: GET
+    auth: bearer
+    mock_response:
+      user: { id: 1, name: "John Doe" }
+      stats: { total_websites: 5, total_blogs: 42, total_views: 15420 }
+      recent_activity:
+        - { type: website_created, website_id: 5, timestamp: "2024-01-15T10:00:00Z" }
+
+  uploadWebsiteLogo:
+    path: /api/websites/{id}/logo
+    method: POST
+    auth: bearer
+    path_params: { id: int }
+    body_params: { logo: File, alt_text: "String?" }
+    mock_response: { url: "https://cdn.example.com/logo.png", size: 102400 }
+
+  getAnalytics:
+    path: /api/analytics/websites/{websiteId}
+    method: GET
+    auth: signature
+    path_params: { websiteId: int }
+    query_params: { start_date: "String?", end_date: "String?" }
+    mock_response:
+      website_id: 1
+      metrics: { page_views: 15420, unique_visitors: 3245, bounce_rate: 42.5 }
+
+# ------------------------------------------------------------------------------
+# UI SCREENS (needs generation.generate_screens: true)
+# Types: auth_form | dashboard | paginated_list | list | detail | form | settings
+# Actions: navigate(/path/{field}) | pop | pop_and_refresh(/fallback) | logout
+# Run the app with:  runApp(const GeneratedApp());
+# ------------------------------------------------------------------------------
+ui_config:
+  theme:
+    primary_color: "#2563EB"
+    use_material3: true
+    dark_mode: system                     # light | dark | system
+  screens:
+    - name: LoginScreen
+      route: /login
+      type: auth_form
+      auth_action: login
+      social: [google]                    # needs AppContainer.instance.socialTokenProviders['google']
+      footer_links:
+        - { text: "Create an account", on_tap: "navigate(/register)" }
+
+    - name: RegisterScreen
+      route: /register
+      type: auth_form
+      auth_action: register
+      footer_links:
+        - { text: "I already have an account", on_tap: "navigate(/login)" }
+
+    - name: HomeScreen
+      route: /home
+      type: dashboard
+      endpoint: getDashboard
+      pull_to_refresh: true
+      app_bar:
+        actions:
+          - { icon: settings, on_tap: "navigate(/settings)" }
+      sections:
+        - { widget: metric_grid, source: stats, title: Overview }
+        - { widget: activity_list, source: recent_activity, title: "Recent activity", title_field: type, subtitle_field: timestamp }
+
+    - name: WebsitesListScreen
+      route: /websites
+      type: paginated_list
+      endpoint: listWebsites
+      data_path: data
+      search_param: search
+      app_bar:
+        title: "My Websites"
+        actions:
+          - { icon: add, on_tap: "navigate(/websites/create)" }
+      item_card:
+        title: name
+        subtitle: url
+        badge: status
+        on_tap: "navigate(/websites/{id})"
+      swipe_delete: { endpoint: deleteWebsite, confirm: true }
+
+    - name: CreateWebsiteScreen
+      route: /websites/create
+      type: form
+      endpoint: createWebsite
+      on_success: "pop_and_refresh(/websites)"
+      success_message: "Website created"
+      fields:
+        - { param: name, label: "Website Name" }
+        - { param: url, input: url, label: "Website URL" }
+        - { param: description, input: multiline_text, label: "Description" }
+
+    - name: WebsiteDetailScreen
+      route: /websites/:id
+      type: detail
+      endpoint: getWebsiteById
+      app_bar: { title: "Website" }
+
+    - name: SettingsScreen
+      route: /settings
+      type: settings
+      sections:
+        - title: Account
+          items:
+            - { title: "My websites", icon: web, on_tap: "navigate(/websites)" }
+            - { title: "Sign out", icon: logout, on_tap: logout }

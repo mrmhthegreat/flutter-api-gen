@@ -1,0 +1,15 @@
+include: package:lints/recommended.yaml
+
+analyzer:
+  exclude:
+    # Compile-check harness + API stubs: analysed in their own package context.
+    - test/stubs/**
+    - test/consumer/**
+    - .local/**
+  language:
+    strict-casts: false
+
+linter:
+  rules:
+    - prefer_single_quotes
+    - unawaited_futures

@@ -1,0 +1,1 @@
+class Uuid { const Uuid(); String v4() => ''; }

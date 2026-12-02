@@ -1,0 +1,201 @@
+// GENERATED CODE - DO NOT EDIT BY HAND.
+// State-management-agnostic auth logic. The auth_controller.dart next to it
+// adapts this to {{ sm }}.
+// ignore_for_file: unused_import
+import 'dart:convert';
+
+import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
+
+import '../core/api_client.dart';
+import '../core/api_exceptions.dart';
+import '../core/token_storage.dart';
+
+enum AuthStatus { unknown, authenticated, unauthenticated }
+
+@immutable
+class AuthSnapshot {
+  const AuthSnapshot({this.status = AuthStatus.unknown, this.loading = false, this.error, this.user});
+  final AuthStatus status;
+  final bool loading;
+  final String? error;
+  final Map<String, dynamic>? user;
+
+  AuthSnapshot copyWith({AuthStatus? status, bool? loading, String? error, bool clearError = false, Map<String, dynamic>? user}) =>
+      AuthSnapshot(
+        status: status ?? this.status,
+        loading: loading ?? this.loading,
+        error: clearError ? null : (error ?? this.error),
+        user: user ?? this.user,
+      );
+}
+
+class AuthRepository extends ChangeNotifier {
+  AuthRepository({required ApiClient client, required KeyValueStore storage})
+      : _client = client,
+        _store = storage;
+
+  final ApiClient _client;
+  final KeyValueStore _store;
+  AuthSnapshot _s = const AuthSnapshot();
+
+  AuthSnapshot get snapshot => _s;
+  AuthStatus get status => _s.status;
+  Map<String, dynamic>? get user => _s.user;
+
+  void _emit(AuthSnapshot s) {
+    _s = s;
+    notifyListeners();
+  }
+{% for sl in auth.social %}
+{% if sl.clientId %}
+
+  /// {{ sl.Provider }} client id from your environment.
+  static final String {{ sl.provider|camel }}ClientId = {{ sl.clientId }};
+{% endif %}
+{% endfor %}
+
+  /// Call once at app start.
+  Future<void> checkAuth() async {
+    final token = await _store.read({{ auth.tokenKey|quote }});
+    if (token == null || token.isEmpty) {
+      _emit(_s.copyWith(status: AuthStatus.unauthenticated));
+      return;
+    }
+    final raw = await _store.read({{ auth.userKey|quote }});
+    Map<String, dynamic>? user;
+    try {
+      user = raw == null ? null : jsonDecode(raw) as Map<String, dynamic>;
+    } on FormatException {
+      user = null;
+    }
+    _emit(_s.copyWith(status: AuthStatus.authenticated, user: user));
+  }
+
+  Future<bool> login({{ auth.login.signature }}) => _authenticate(() async => _client.request<dynamic>(
+        {{ auth.login.method|quote }},
+        {{ auth.login.path }},
+{% if auth.login.body %}
+        data: {{ auth.login.body }},
+{% endif %}
+        auth: {{ auth.login.auth|quote }},
+      ));
+{% if auth.register %}
+
+  /// Returns true when the account was created. If the API also returns a token
+  /// the user is signed in immediately.
+  Future<bool> register({{ auth.register.signature }}) async {
+    _emit(_s.copyWith(loading: true, clearError: true));
+    try {
+      final res = await _client.request<dynamic>(
+        {{ auth.register.method|quote }},
+        {{ auth.register.path }},
+{% if auth.register.body %}
+        data: {{ auth.register.body }},
+{% endif %}
+        auth: {{ auth.register.auth|quote }},
+      );
+      final signedIn = await _saveSession(res.data);
+      _emit(_s.copyWith(
+        loading: false,
+        status: signedIn ? AuthStatus.authenticated : AuthStatus.unauthenticated,
+        user: signedIn ? _userFrom(res.data) : null,
+      ));
+      return true;
+    } on ApiException catch (e) {
+      _emit(_s.copyWith(loading: false, error: e.message));
+      return false;
+    }
+  }
+{% endif %}
+{% for sl in auth.social %}
+
+  /// Sign in with {{ sl.Provider }}. Obtain the token with your own SDK
+  /// (google_sign_in, sign_in_with_apple, ...) and pass it here.
+  Future<bool> loginWith{{ sl.Provider }}({{ sl.endpoint.signature }}) => _authenticate(() async => _client.request<dynamic>(
+        {{ sl.endpoint.method|quote }},
+        {{ sl.endpoint.path }},
+{% if sl.endpoint.body %}
+        data: {{ sl.endpoint.body }},
+{% endif %}
+        auth: {{ sl.endpoint.auth|quote }},
+      ));
+{% endfor %}
+{% if auth.refresh %}
+
+  /// Used by ApiClient on 401. Returns true when new tokens were stored.
+  Future<bool> refreshSession() async {
+    final stored = await _store.read({{ auth.refreshKey|quote }});
+    if (stored == null) return false;
+    try {
+{% if auth.refresh.firstBodyParam %}
+      final {{ auth.refresh.firstBodyParam }} = stored;
+{% endif %}
+      final res = await _client.request<dynamic>(
+        {{ auth.refresh.method|quote }},
+        {{ auth.refresh.path }},
+{% if auth.refresh.body %}
+        data: {{ auth.refresh.body }},
+{% endif %}
+        auth: {{ auth.refresh.auth|quote }},
+      );
+      return await _saveSession(res.data);
+    } on ApiException {
+      await logout(callApi: false);
+      return false;
+    }
+  }
+{% else %}
+
+  Future<bool> refreshSession() async => false;
+{% endif %}
+
+  Future<void> logout({bool callApi = true}) async {
+{% if auth.logout %}
+    if (callApi) {
+      try {
+        await _client.request<dynamic>({{ auth.logout.method|quote }}, {{ auth.logout.path }}, auth: {{ auth.logout.auth|quote }});
+      } on ApiException {
+        // Ignore: the local session is cleared regardless.
+      }
+    }
+{% endif %}
+    await _store.clear();
+    _emit(const AuthSnapshot(status: AuthStatus.unauthenticated));
+  }
+
+  Future<bool> _authenticate(Future<Response<dynamic>> Function() call) async {
+    _emit(_s.copyWith(loading: true, clearError: true));
+    try {
+      final res = await call();
+      final ok = await _saveSession(res.data);
+      if (!ok) {
+        _emit(_s.copyWith(loading: false, error: 'The server did not return a token.'));
+        return false;
+      }
+      _emit(_s.copyWith(status: AuthStatus.authenticated, loading: false, user: _userFrom(res.data)));
+      return true;
+    } on ApiException catch (e) {
+      _emit(_s.copyWith(loading: false, error: e.message));
+      return false;
+    }
+  }
+
+  Map<String, dynamic>? _userFrom(dynamic data) {
+    final u = digPath(data, {{ auth.userPath|quote }});
+    return u is Map ? Map<String, dynamic>.from(u) : null;
+  }
+
+  /// Persists tokens/user. Returns true when an access token was found.
+  Future<bool> _saveSession(dynamic data) async {
+    final token = digPath(data, {{ auth.tokenPath|quote }});
+    final refresh = digPath(data, {{ auth.refreshPath|quote }});
+    final user = digPath(data, {{ auth.userPath|quote }});
+    if (token is! String || token.isEmpty) return false;
+    await _store.write({{ auth.tokenKey|quote }}, token);
+    if (refresh is String) await _store.write({{ auth.refreshKey|quote }}, refresh);
+    if (user != null) await _store.write({{ auth.userKey|quote }}, jsonEncode(user));
+    return true;
+  }
+}

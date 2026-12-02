@@ -1,0 +1,18 @@
+name: consumer
+description: Compile-check harness for flutter_api_gen output (uses offline API stubs for Flutter-only packages).
+publish_to: none
+environment:
+  sdk: ^3.3.0
+dependencies:
+  dio: ^5.4.0
+  crypto: ^3.0.3
+  flutter: {path: ../stubs/flutter}
+  flutter_dotenv: {path: ../stubs/flutter_dotenv}
+  flutter_secure_storage: {path: ../stubs/flutter_secure_storage}
+  shared_preferences: {path: ../stubs/shared_preferences}
+  connectivity_plus: {path: ../stubs/connectivity_plus}
+  uuid: {path: ../stubs/uuid}
+  flutter_riverpod: {path: ../stubs/flutter_riverpod}
+  flutter_bloc: {path: ../stubs/flutter_bloc}
+  get: {path: ../stubs/get}
+  go_router: {path: ../stubs/go_router}

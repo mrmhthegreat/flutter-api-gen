@@ -1,0 +1,55 @@
+// GENERATED CODE - DO NOT EDIT BY HAND. Routes + auth guard (go_router).
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+{% if authOn %}
+import '../auth/auth_repository.dart';
+{% endif %}
+{% for r in ui.routes %}
+import 'screens/{{ r.file }}.dart';
+{% endfor %}
+
+{% if authOn %}
+const _publicRoutes = <String>{ {% for r in ui.publicRoutes %}{{ r }}, {% endfor %} };
+
+GoRouter buildRouter(AuthRepository auth) => GoRouter(
+      initialLocation: {{ ui.home }},
+{% if ui.guard %}
+      refreshListenable: auth,
+      redirect: (context, state) {
+        final loc = state.matchedLocation;
+        switch (auth.status) {
+          case AuthStatus.unknown:
+            return loc == '/splash' ? null : '/splash';
+          case AuthStatus.unauthenticated:
+            return _publicRoutes.contains(loc) ? null : {{ ui.login }};
+          case AuthStatus.authenticated:
+            return (_publicRoutes.contains(loc) || loc == '/splash') ? {{ ui.home }} : null;
+        }
+      },
+{% endif %}
+      routes: [
+{% if ui.guard %}
+        GoRoute(path: '/splash', builder: (context, state) => const _Splash()),
+{% endif %}
+{% for r in ui.routes %}
+        GoRoute(path: {{ r.pathLiteral }}, builder: (context, state) => {{ r.name }}(params: state.pathParameters)),
+{% endfor %}
+      ],
+    );
+{% else %}
+GoRouter buildRouter() => GoRouter(
+      initialLocation: {{ ui.home }},
+      routes: [
+{% for r in ui.routes %}
+        GoRoute(path: {{ r.pathLiteral }}, builder: (context, state) => {{ r.name }}(params: state.pathParameters)),
+{% endfor %}
+      ],
+    );
+{% endif %}
+
+class _Splash extends StatelessWidget {
+  const _Splash();
+  @override
+  Widget build(BuildContext context) => const Scaffold(body: Center(child: CircularProgressIndicator()));
+}

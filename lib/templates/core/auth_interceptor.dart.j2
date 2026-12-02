@@ -1,0 +1,50 @@
+// GENERATED CODE - DO NOT EDIT BY HAND.
+// One interceptor, N auth profiles. Each request picks one via options.extra['auth'].
+import 'dart:convert';
+
+import 'package:dio/dio.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
+{% if 'crypto' in pkgs %}
+import 'package:crypto/crypto.dart';
+{% endif %}
+{% if 'uuid' in pkgs %}
+import 'package:uuid/uuid.dart';
+{% endif %}
+
+import 'token_storage.dart';
+
+class AuthInterceptor extends Interceptor {
+  AuthInterceptor(this.storage);
+  final KeyValueStore storage;
+
+  @override
+  Future<void> onRequest(RequestOptions options, RequestInterceptorHandler handler) async {
+    final profile = options.extra['auth'] as String? ?? 'guest';
+    switch (profile) {
+{% for p in profiles %}
+      case {{ p.name|quote }}:
+        {
+{% for l in p.lines %}
+          {{ l }}
+{% endfor %}
+          break;
+        }
+{% endfor %}
+    }
+    handler.next(options);
+  }
+}
+{% if 'crypto' in pkgs %}
+
+String signHmac(String secret, String message, String algorithm) {
+  final bytes = utf8.encode(message);
+  switch (algorithm) {
+    case 'sha256':
+      return sha256.convert(bytes).toString();
+    case 'hmac_sha512':
+      return Hmac(sha512, utf8.encode(secret)).convert(bytes).toString();
+    default:
+      return Hmac(sha256, utf8.encode(secret)).convert(bytes).toString();
+  }
+}
+{% endif %}

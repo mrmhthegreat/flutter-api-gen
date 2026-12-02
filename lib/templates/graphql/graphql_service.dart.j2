@@ -1,0 +1,41 @@
+// GENERATED CODE - DO NOT EDIT BY HAND.
+// ignore_for_file: unused_import
+import '../core/api_client.dart';
+import '../core/api_exceptions.dart';
+{% if models %}
+import '../models/models.dart';
+{% endif %}
+
+class GraphqlException extends ApiException {
+  GraphqlException(super.message, {this.errors = const []});
+  final List<dynamic> errors;
+}
+
+class GraphqlService {
+  GraphqlService(this._client);
+  final ApiClient _client;
+{% for o in graphql.ops %}
+
+  static const _{{ o.name }}Document = r'''{{ o.document }}''';
+
+  /// GraphQL {{ o.kind }}, auth: {{ o.auth }}
+  Future<{{ o.returnType }}> {{ o.name }}({{ o.signature }}) async {
+    final res = await _client.request<dynamic>(
+      'POST',
+      {{ graphql.endpoint }},
+      data: {'query': _{{ o.name }}Document, 'variables': {{ o.variables }}},
+      auth: {{ o.auth|quote }},
+    );
+    final body = res.data as Map<String, dynamic>;
+    final errs = body['errors'];
+    if (errs is List && errs.isNotEmpty) {
+      throw GraphqlException(
+        errs.map((e) => e is Map ? '${e['message']}' : '$e').join('; '),
+        errors: errs,
+      );
+    }
+    final data = body['data'];
+    return {{ o.parse }};
+  }
+{% endfor %}
+}

@@ -1,0 +1,42 @@
+// GENERATED CODE - DO NOT EDIT BY HAND.
+// Drop-in root widget:  runApp(const GeneratedApp());
+import 'package:flutter/material.dart';
+
+import '../core/app_container.dart';
+import 'app_router.dart';
+import 'app_theme.dart';
+
+class GeneratedApp extends StatefulWidget {
+  const GeneratedApp({super.key, this.title = {{ package|quote }}});
+  final String title;
+
+  @override
+  State<GeneratedApp> createState() => _GeneratedAppState();
+}
+
+class _GeneratedAppState extends State<GeneratedApp> {
+{% if authOn %}
+  final _auth = AppContainer.instance.auth;
+  late final _router = buildRouter(_auth);
+
+{% if ui.checkOnStart %}
+  @override
+  void initState() {
+    super.initState();
+    _auth.checkAuth();
+  }
+
+{% endif %}
+{% else %}
+  late final _router = buildRouter();
+
+{% endif %}
+  @override
+  Widget build(BuildContext context) => MaterialApp.router(
+        title: widget.title,
+        routerConfig: _router,
+        theme: buildTheme(Brightness.light),
+        darkTheme: buildTheme(Brightness.dark),
+        themeMode: appThemeMode,
+      );
+}

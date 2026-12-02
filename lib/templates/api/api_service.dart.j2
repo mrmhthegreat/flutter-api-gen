@@ -1,0 +1,35 @@
+// GENERATED CODE - DO NOT EDIT BY HAND.
+// ignore_for_file: unused_import
+import 'dart:io';
+
+import 'package:dio/dio.dart';
+
+import '../core/api_client.dart';
+{% if models %}
+import '../models/models.dart';
+{% endif %}
+
+class ApiService {
+  ApiService(this._client);
+  final ApiClient _client;
+{% for e in endpoints %}
+
+  /// {{ e.method }} — auth: {{ e.auth }}
+  Future<{{ e.returnType }}> {{ e.name }}({{ e.signature }}) async {
+    {{ 'final res = ' if e.hasResponse else '' }}await _client.request<dynamic>(
+      {{ e.method|quote }},
+      {{ e.path }},
+{% if e.query %}
+      query: {{ e.query }},
+{% endif %}
+{% if e.body %}
+      data: {{ e.body }},
+{% endif %}
+      auth: {{ e.auth|quote }},
+    );
+{% if e.hasResponse %}
+    return {{ e.parse }};
+{% endif %}
+  }
+{% endfor %}
+}

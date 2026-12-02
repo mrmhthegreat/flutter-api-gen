@@ -1,0 +1,32 @@
+// GENERATED CODE - DO NOT EDIT BY HAND. Riverpod 2.x adapter over AuthRepository.
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../core/app_container.dart';
+import 'auth_repository.dart';
+
+final authRepositoryProvider = Provider<AuthRepository>((ref) => AppContainer.instance.auth);
+
+final authControllerProvider = NotifierProvider<AuthController, AuthSnapshot>(AuthController.new);
+
+class AuthController extends Notifier<AuthSnapshot> {
+  late final AuthRepository _repo;
+
+  @override
+  AuthSnapshot build() {
+    _repo = ref.watch(authRepositoryProvider);
+    void sync() => state = _repo.snapshot;
+    _repo.addListener(sync);
+    ref.onDispose(() => _repo.removeListener(sync));
+    return _repo.snapshot;
+  }
+
+  Future<void> checkAuth() => _repo.checkAuth();
+  Future<bool> login({{ auth.login.signature }}) => _repo.login({{ auth.login.callArgs }});
+{% if auth.register %}
+  Future<bool> register({{ auth.register.signature }}) => _repo.register({{ auth.register.callArgs }});
+{% endif %}
+{% for sl in auth.social %}
+  Future<bool> loginWith{{ sl.Provider }}({{ sl.endpoint.signature }}) => _repo.loginWith{{ sl.Provider }}({{ sl.endpoint.callArgs }});
+{% endfor %}
+  Future<void> logout() => _repo.logout();
+}

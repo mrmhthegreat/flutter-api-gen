@@ -1,0 +1,77 @@
+// GENERATED CODE - DO NOT EDIT BY HAND.
+
+class ApiException implements Exception {
+  ApiException(this.message, {this.statusCode, this.data});
+  final String message;
+  final int? statusCode;
+  final dynamic data;
+
+  @override
+  String toString() => '$runtimeType($statusCode): $message';
+}
+
+class NetworkException extends ApiException {
+  NetworkException([super.message = 'No internet connection']);
+}
+
+{% for e in errors %}
+class {{ e.exception }} extends ApiException {
+  {{ e.exception }}(super.message, {super.statusCode, super.data{% if e.errorsPath %}, this.errors{% endif %}{% if e.retryAfterPath %}, this.retryAfter{% endif %}});
+{% if e.errorsPath %}
+
+  final dynamic errors;
+{% endif %}
+{% if e.retryAfterPath %}
+
+  final int? retryAfter;
+{% endif %}
+}
+
+{% endfor %}
+/// Walks a dotted path ("error.message") through decoded JSON.
+dynamic digPath(dynamic data, String? path) {
+  if (path == null) return null;
+  for (final k in path.split('.')) {
+    if (data is Map) {
+      data = data[k];
+    } else {
+      return null;
+    }
+  }
+  return data;
+}
+
+/// Maps an HTTP status + response body to a typed exception.
+ApiException exceptionFor(int? status, dynamic body) {
+  // Configured message_path first, then the usual suspects, then the fallback.
+  String msg(String? path, String fallback) {
+    for (final k in [path, 'message', 'error', 'detail']) {
+      final v = digPath(body, k);
+      if (v is String && v.isNotEmpty) return v;
+    }
+    return fallback;
+  }
+
+  switch (status) {
+{% for e in errors %}
+    case {{ e.status }}:
+      return {{ e.exception }}(
+{% if e.message %}
+        {{ e.message|quote }},
+{% else %}
+        msg({{ e.messagePath|quote if e.messagePath else 'null' }}, {{ ('HTTP ' ~ e.status)|quote }}),
+{% endif %}
+        statusCode: {{ e.status }},
+        data: body,
+{% if e.errorsPath %}
+        errors: digPath(body, {{ e.errorsPath|quote }}),
+{% endif %}
+{% if e.retryAfterPath %}
+        retryAfter: int.tryParse('${digPath(body, {{ e.retryAfterPath|quote }})}'),
+{% endif %}
+      );
+{% endfor %}
+    default:
+      return ApiException(msg('message', 'Request failed'), statusCode: status, data: body);
+  }
+}

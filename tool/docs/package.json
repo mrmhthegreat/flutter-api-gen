@@ -1,0 +1,7 @@
+{
+  "name": "flutter-api-gen-docs-tests",
+  "private": true,
+  "description": "Behavioural tests for the generated documentation site (search, theme, copy buttons, nav).",
+  "scripts": { "test": "node site.test.js" },
+  "devDependencies": { "jsdom": "^24.0.0" }
+}

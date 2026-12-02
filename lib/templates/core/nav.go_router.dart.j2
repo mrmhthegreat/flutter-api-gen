@@ -1,0 +1,23 @@
+// GENERATED CODE - DO NOT EDIT BY HAND. Navigation facade (go_router).
+import 'package:flutter/widgets.dart';
+import 'package:go_router/go_router.dart';
+
+class AppNav {
+  const AppNav._();
+
+  static Future<T?> push<T>(BuildContext context, String path) => context.push<T>(path);
+  static void go(BuildContext context, String path) => context.go(path);
+
+  static void pop<T>(BuildContext context, [T? result]) {
+    if (GoRouter.of(context).canPop()) context.pop<T>(result);
+  }
+
+  /// Pops when possible, otherwise navigates to [fallback].
+  static void popOr<T>(BuildContext context, String fallback, [T? result]) {
+    if (GoRouter.of(context).canPop()) {
+      context.pop<T>(result);
+    } else {
+      context.go(fallback);
+    }
+  }
+}

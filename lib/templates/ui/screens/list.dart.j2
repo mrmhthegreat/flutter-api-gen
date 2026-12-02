@@ -1,0 +1,162 @@
+// GENERATED CODE - DO NOT EDIT BY HAND. Screen: {{ s.name }} ({{ s.type }})
+// ignore_for_file: unused_import, unused_local_variable
+import 'package:flutter/material.dart';
+
+import '../../core/api_exceptions.dart';
+import '../../core/app_container.dart';
+import '../../core/nav.dart';
+import '../../core/paged_controller.dart';
+import '../../core/ui_utils.dart';
+
+class {{ s.name }} extends StatefulWidget {
+  const {{ s.name }}({super.key, this.params = const {}});
+  final Map<String, String> params;
+
+  @override
+  State<{{ s.name }}> createState() => _{{ s.name }}State();
+}
+
+class _{{ s.name }}State extends State<{{ s.name }}> {
+  final _scroll = ScrollController();
+{% if s.searchable %}
+  final _searchCtrl = TextEditingController();
+{% endif %}
+  late final PagedController<Map<String, dynamic>> _ctrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = PagedController<Map<String, dynamic>>(
+      limit: {{ s.limit }},
+      paginated: {{ 'true' if s.paginated else 'false' }},
+      fetch: (page, limit, search) async {
+        final r = await {{ s.call }};
+        final raw = dig(jsonOf(r), {{ s.dataPath if s.dataPath else 'null' }});
+        return [for (final e in (raw is List ? raw : const [])) Map<String, dynamic>.from(e as Map)];
+      },
+    )..addListener(() => setState(() {}));
+{% if s.paginated %}
+    _scroll.addListener(() {
+      if (_scroll.position.pixels >= _scroll.position.maxScrollExtent - 200) _ctrl.loadMore();
+    });
+{% endif %}
+    _ctrl.refresh();
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    _scroll.dispose();
+{% if s.searchable %}
+    _searchCtrl.dispose();
+{% endif %}
+    super.dispose();
+  }
+
+  Future<void> _refresh() => _ctrl.refresh();
+
+  Widget _body() {
+    if (_ctrl.items.isEmpty) {
+      if (_ctrl.loading) return const Center(child: CircularProgressIndicator());
+      if (_ctrl.error != null) {
+        final e = _ctrl.error;
+        return ErrorView(message: e is ApiException ? e.message : '$e', onRetry: _refresh);
+      }
+      return Center(child: Text({{ s.emptyText|quote }}));
+    }
+    return RefreshIndicator(
+      onRefresh: _refresh,
+      child: ListView.builder(
+        controller: _scroll,
+        itemCount: _ctrl.items.length + (_ctrl.hasMore ? 1 : 0),
+        itemBuilder: (context, i) {
+          if (i >= _ctrl.items.length) {
+            return const Padding(padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator()));
+          }
+          final item = _ctrl.items[i];
+          Widget tile = Card(
+            child: ListTile(
+{% if s.card.leading %}
+              leading: CircleAvatar(child: Text(display(item[{{ s.card.leading }}]).isEmpty ? '?' : display(item[{{ s.card.leading }}])[0].toUpperCase())),
+{% endif %}
+              title: Text(display(item[{{ s.card.title }}])),
+{% if s.card.subtitle %}
+              subtitle: Text(display(item[{{ s.card.subtitle }}])),
+{% endif %}
+{% if s.card.badge %}
+              trailing: Chip(label: Text(display(item[{{ s.card.badge }}]))),
+{% endif %}
+{% if s.card.onTap %}
+              onTap: () async {
+                {{ s.card.onTap.code }}
+              },
+{% endif %}
+            ),
+          );
+{% if s.delete %}
+          tile = Dismissible(
+            key: ValueKey<Object?>(item['id'] ?? i),
+            direction: DismissDirection.endToStart,
+            background: Container(
+              color: Theme.of(context).colorScheme.error,
+              alignment: Alignment.centerRight,
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: const Icon(Icons.delete, color: Colors.white),
+            ),
+{% if s.delete.confirm %}
+            confirmDismiss: (_) => confirmDialog(context, 'Delete this item?'),
+{% endif %}
+            onDismissed: (_) async {
+              _ctrl.removeItem(item);
+              try {
+                await {{ s.delete.call }};
+              } on ApiException catch (e) {
+                if (!mounted) return;
+                showSnack(context, e.message);
+                _refresh();
+              }
+            },
+            child: tile,
+          );
+{% endif %}
+          return tile;
+        },
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text({{ s.title|quote }}),
+        actions: [
+{% for a in s.actions %}
+          IconButton(
+            icon: const Icon(Icons.{{ a.icon }}),
+            tooltip: {{ a.tooltip|quote }},
+            onPressed: () async {
+              {{ a.action.code }}
+            },
+          ),
+{% endfor %}
+        ],
+      ),
+      body: Column(
+        children: [
+{% if s.searchable %}
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: TextField(
+              controller: _searchCtrl,
+              decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search', border: OutlineInputBorder()),
+              onSubmitted: _ctrl.setSearch,
+            ),
+          ),
+{% endif %}
+          Expanded(child: _body()),
+        ],
+      ),
+    );
+  }
+}

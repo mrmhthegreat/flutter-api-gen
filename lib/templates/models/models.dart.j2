@@ -1,0 +1,58 @@
+// GENERATED CODE - DO NOT EDIT BY HAND.
+// Source: {{ cfg.name }} (flutter_api_gen). Re-run `apigen generate` instead.
+// ignore_for_file: unnecessary_cast, unused_element
+
+/// Deep, order-sensitive list equality (models compare by value).
+bool _listEq(List<Object?>? a, List<Object?>? b) {
+  if (identical(a, b)) return true;
+  if (a == null || b == null || a.length != b.length) return false;
+  for (var i = 0; i < a.length; i++) {
+    final x = a[i], y = b[i];
+    if (x is List && y is List ? !_listEq(x, y) : x != y) return false;
+  }
+  return true;
+}
+
+{% for m in models %}
+class {{ m.name }} {
+  const {{ m.name }}({
+{% for f in m.fields %}
+    {{ 'required ' if not f.nullable else '' }}this.{{ f.name }},
+{% endfor %}
+  });
+
+{% for f in m.fields %}
+  final {{ f.type }}{{ '?' if f.nullable else '' }} {{ f.name }};
+{% endfor %}
+
+  factory {{ m.name }}.fromJson(Map<String, dynamic> json) => {{ m.name }}(
+{% for f in m.fields %}
+        {{ f.name }}: {{ f.fromJson }},
+{% endfor %}
+      );
+
+  Map<String, dynamic> toJson() => {
+{% for f in m.fields %}
+        {{ f.jsonKey|quote }}: {{ f.toJson }},
+{% endfor %}
+      };
+{% if opts.equality %}
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is {{ m.name }} &&
+          runtimeType == other.runtimeType{% for f in m.fields %} &&
+          {% if f.isList %}_listEq({{ f.name }}, other.{{ f.name }}){% else %}{{ f.name }} == other.{{ f.name }}{% endif %}{% endfor %};
+
+  @override
+  int get hashCode => Object.hashAll([{% for f in m.fields %}{% if f.isList %}Object.hashAll({{ f.name }}{{ ' ?? const []' if f.nullable else '' }}){% else %}{{ f.name }}{% endif %}, {% endfor %}]);
+{% endif %}
+{% if opts.toString %}
+
+  @override
+  String toString() => '{{ m.name }}({% for f in m.fields %}{{ f.name }}: ${{ f.name }}{{ ', ' if not loop.last else '' }}{% endfor %})';
+{% endif %}
+}
+
+{% endfor %}

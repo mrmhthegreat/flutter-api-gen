@@ -1,0 +1,34 @@
+// GENERATED CODE - DO NOT EDIT BY HAND. GetX adapter over AuthRepository.
+import 'package:get/get.dart';
+
+import '../core/app_container.dart';
+import 'auth_repository.dart';
+
+class AuthController extends GetxController {
+  final AuthRepository _repo = AppContainer.instance.auth;
+  late final Rx<AuthSnapshot> snapshot = _repo.snapshot.obs;
+
+  @override
+  void onInit() {
+    super.onInit();
+    _repo.addListener(_sync);
+  }
+
+  void _sync() => snapshot.value = _repo.snapshot;
+
+  Future<void> checkAuth() => _repo.checkAuth();
+  Future<bool> login({{ auth.login.signature }}) => _repo.login({{ auth.login.callArgs }});
+{% if auth.register %}
+  Future<bool> register({{ auth.register.signature }}) => _repo.register({{ auth.register.callArgs }});
+{% endif %}
+{% for sl in auth.social %}
+  Future<bool> loginWith{{ sl.Provider }}({{ sl.endpoint.signature }}) => _repo.loginWith{{ sl.Provider }}({{ sl.endpoint.callArgs }});
+{% endfor %}
+  Future<void> logout() => _repo.logout();
+
+  @override
+  void onClose() {
+    _repo.removeListener(_sync);
+    super.onClose();
+  }
+}

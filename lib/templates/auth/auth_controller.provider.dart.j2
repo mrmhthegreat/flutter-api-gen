@@ -1,0 +1,34 @@
+// GENERATED CODE - DO NOT EDIT BY HAND. package:provider adapter over AuthRepository.
+// Usage: ChangeNotifierProvider(create: (_) => AuthProvider(), child: ...)
+import 'package:flutter/foundation.dart';
+
+import '../core/app_container.dart';
+import 'auth_repository.dart';
+
+class AuthProvider extends ChangeNotifier {
+  AuthProvider() {
+    _repo.addListener(notifyListeners);
+  }
+
+  AuthRepository get _repo => AppContainer.instance.auth;
+
+  AuthSnapshot get snapshot => _repo.snapshot;
+  AuthStatus get status => _repo.status;
+  Map<String, dynamic>? get user => _repo.user;
+
+  Future<void> checkAuth() => _repo.checkAuth();
+  Future<bool> login({{ auth.login.signature }}) => _repo.login({{ auth.login.callArgs }});
+{% if auth.register %}
+  Future<bool> register({{ auth.register.signature }}) => _repo.register({{ auth.register.callArgs }});
+{% endif %}
+{% for sl in auth.social %}
+  Future<bool> loginWith{{ sl.Provider }}({{ sl.endpoint.signature }}) => _repo.loginWith{{ sl.Provider }}({{ sl.endpoint.callArgs }});
+{% endfor %}
+  Future<void> logout() => _repo.logout();
+
+  @override
+  void dispose() {
+    _repo.removeListener(notifyListeners);
+    super.dispose();
+  }
+}

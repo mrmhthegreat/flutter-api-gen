@@ -1,0 +1,10 @@
+// GENERATED CODE - DO NOT EDIT BY HAND. Source: ui_config.theme
+import 'package:flutter/material.dart';
+
+const Color appSeedColor = Color({{ ui.seed }});
+const ThemeMode appThemeMode = {{ ui.themeMode }};
+
+ThemeData buildTheme(Brightness brightness) => ThemeData(
+      useMaterial3: {{ 'true' if ui.material3 else 'false' }},
+      colorScheme: ColorScheme.fromSeed(seedColor: appSeedColor, brightness: brightness),
+    );

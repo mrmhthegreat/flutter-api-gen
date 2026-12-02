@@ -1,0 +1,95 @@
+// GENERATED CODE - DO NOT EDIT BY HAND. Screen: {{ s.name }} (dashboard)
+// ignore_for_file: unused_import, unused_local_variable
+import 'package:flutter/material.dart';
+
+import '../../core/api_exceptions.dart';
+import '../../core/app_container.dart';
+import '../../core/nav.dart';
+import '../../core/ui_utils.dart';
+
+class {{ s.name }} extends StatefulWidget {
+  const {{ s.name }}({super.key, this.params = const {}});
+  final Map<String, String> params;
+
+  @override
+  State<{{ s.name }}> createState() => _{{ s.name }}State();
+}
+
+class _{{ s.name }}State extends State<{{ s.name }}> {
+  Object? _json;
+  String? _error;
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final r = await {{ s.call }};
+      if (!mounted) return;
+      setState(() {
+        _json = jsonOf(r);
+        _loading = false;
+      });
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = e.message;
+        _loading = false;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    Widget body;
+    if (_loading && _json == null) {
+      body = const Center(child: CircularProgressIndicator());
+    } else if (_error != null && _json == null) {
+      body = ErrorView(message: _error!, onRetry: _load);
+    } else {
+      body = ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+{% for sec in s.sections %}
+{% if sec.title %}
+          SectionTitle({{ sec.title|quote }}),
+{% endif %}
+{% if sec.widget == 'metric_grid' %}
+          MetricGrid(data: dig(_json, {{ sec.source }}), fields: const [{% for f in sec.fields %}{{ f }}, {% endfor %}]),
+{% else %}
+          ActivityList(data: dig(_json, {{ sec.source }}), titleField: {{ sec.titleField }}, subtitleField: {{ sec.subtitleField if sec.subtitleField else 'null' }}),
+{% endif %}
+{% endfor %}
+        ],
+      );
+{% if s.pullToRefresh %}
+      body = RefreshIndicator(onRefresh: _load, child: body);
+{% endif %}
+    }
+    return Scaffold(
+      appBar: AppBar(
+        title: Text({{ s.title|quote }}),
+        actions: [
+{% for a in s.actions %}
+          IconButton(
+            icon: const Icon(Icons.{{ a.icon }}),
+            tooltip: {{ a.tooltip|quote }},
+            onPressed: () async {
+              {{ a.action.code }}
+            },
+          ),
+{% endfor %}
+        ],
+      ),
+      body: body,
+    );
+  }
+}

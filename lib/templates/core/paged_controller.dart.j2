@@ -1,0 +1,74 @@
+// GENERATED CODE - DO NOT EDIT BY HAND.
+import 'package:flutter/foundation.dart';
+
+/// Infinite-scroll / search / refresh state for list screens.
+class PagedController<T> extends ChangeNotifier {
+  PagedController({required this.fetch, this.limit = 20, this.paginated = true});
+
+  final Future<List<T>> Function(int page, int limit, String? search) fetch;
+  final int limit;
+  final bool paginated;
+
+  final List<T> items = [];
+  bool loading = false;
+  bool hasMore = true;
+  Object? error;
+  String? _search;
+  int _page = 1;
+  int _generation = 0;
+  bool _disposed = false;
+
+  Future<void> refresh() async {
+    _generation++;
+    _page = 1;
+    items.clear();
+    hasMore = true;
+    error = null;
+    loading = false;
+    await loadMore();
+  }
+
+  Future<void> setSearch(String? q) {
+    final v = (q == null || q.trim().isEmpty) ? null : q.trim();
+    if (v == _search) return Future.value();
+    _search = v;
+    return refresh();
+  }
+
+  Future<void> loadMore() async {
+    if (loading || !hasMore) return;
+    final gen = _generation;
+    loading = true;
+    error = null;
+    _notify();
+    try {
+      final batch = await fetch(_page, limit, _search);
+      if (gen != _generation) return; // a newer refresh superseded this call
+      items.addAll(batch);
+      _page++;
+      hasMore = paginated && batch.length >= limit;
+    } catch (e) {
+      if (gen == _generation) error = e;
+    } finally {
+      if (gen == _generation) {
+        loading = false;
+        _notify();
+      }
+    }
+  }
+
+  void removeItem(T item) {
+    items.remove(item);
+    _notify();
+  }
+
+  void _notify() {
+    if (!_disposed) notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+}

@@ -1,0 +1,80 @@
+openapi: 3.0.3
+info: { title: Demo API, version: "1.0" }
+servers: [{ url: https://api.example.com }]
+components:
+  securitySchemes:
+    BearerAuth: { type: http, scheme: bearer }
+  schemas:
+    Website:
+      type: object
+      required: [id, name, url]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        url: { type: string }
+        status: { type: string, enum: [active, pending] }
+        created_at: { type: string, format: date-time }
+    Page:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/Website' } }
+        meta:
+          type: object
+          properties:
+            current_page: { type: integer }
+            total_pages: { type: integer }
+paths:
+  /api/websites:
+    get:
+      operationId: listWebsites
+      tags: [websites]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: limit, in: query, schema: { type: integer } }
+        - { name: page, in: query, schema: { type: integer } }
+        - { name: search, in: query, schema: { type: string } }
+      responses:
+        "200":
+          description: ok
+          content: { application/json: { schema: { $ref: '#/components/schemas/Page' } } }
+    post:
+      operationId: createWebsite
+      tags: [websites]
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, url]
+              properties:
+                name: { type: string }
+                url: { type: string }
+                description: { type: string }
+      responses:
+        "201":
+          description: created
+          content: { application/json: { schema: { $ref: '#/components/schemas/Website' } } }
+  /api/websites/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    get:
+      operationId: getWebsiteById
+      tags: [websites]
+      security: [{ BearerAuth: [] }]
+      responses:
+        "200":
+          description: ok
+          content: { application/json: { schema: { $ref: '#/components/schemas/Website' } } }
+    delete:
+      operationId: deleteWebsite
+      tags: [websites]
+      security: [{ BearerAuth: [] }]
+      responses: { "204": { description: gone } }
+  /api/internal/health:
+    get:
+      operationId: health
+      tags: [internal]
+      responses: { "200": { description: ok } }

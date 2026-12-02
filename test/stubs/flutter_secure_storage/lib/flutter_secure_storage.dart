@@ -1,0 +1,1 @@
+class FlutterSecureStorage { const FlutterSecureStorage(); Future<String?> read({required String key}) async => null; Future<void> write({required String key, required String? value}) async {} Future<void> delete({required String key}) async {} Future<void> deleteAll() async {} }

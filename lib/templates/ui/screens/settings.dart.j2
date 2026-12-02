@@ -1,0 +1,48 @@
+// GENERATED CODE - DO NOT EDIT BY HAND. Screen: {{ s.name }} (settings)
+// ignore_for_file: unused_import, unused_local_variable
+import 'package:flutter/material.dart';
+
+import '../../core/app_container.dart';
+import '../../core/nav.dart';
+import '../../core/ui_utils.dart';
+
+class {{ s.name }} extends StatefulWidget {
+  const {{ s.name }}({super.key, this.params = const {}});
+  final Map<String, String> params;
+
+  @override
+  State<{{ s.name }}> createState() => _{{ s.name }}State();
+}
+
+class _{{ s.name }}State extends State<{{ s.name }}> {
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text({{ s.title|quote }})),
+      body: ListView(
+        children: [
+{% for sec in s.sections %}
+{% if sec.title %}
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+            child: Text({{ sec.title|quote }}, style: Theme.of(context).textTheme.titleSmall),
+          ),
+{% endif %}
+{% for it in sec.items %}
+          ListTile(
+{% if it.icon != 'chevron_right' %}
+            leading: const Icon(Icons.{{ it.icon }}),
+{% endif %}
+            title: Text({{ it.title|quote }}),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () async {
+              {{ it.action.code }}
+            },
+          ),
+{% endfor %}
+{% endfor %}
+        ],
+      ),
+    );
+  }
+}
