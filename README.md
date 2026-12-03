@@ -5,6 +5,13 @@ Models, a Dio client with retries and token refresh, auth profiles, typed except
 a Riverpod / Bloc / GetX / Provider adapter and (optionally) ready-to-run screens. Everything is generated **offline and deterministically**:
 no live API calls, same input → same output.
 
+
+[![CI](https://github.com/mrmhthegreat/flutter-api-gen/actions/workflows/ci.yml/badge.svg)](https://github.com/mrmhthegreat/flutter-api-gen/actions/workflows/ci.yml)
+[![pub](https://img.shields.io/badge/pub-flutter-api-gen__flutter-blue)](https://pub.dev/packages/flutter-api-gen)
+[![License: MIT](https://img.shields.io/badge/license-MIT-purple)](LICENSE)
+
+
+
 ```bash
 dart pub global activate flutter_api_gen        # or: dart run flutter_api_gen:apigen ...
 apigen init                            # writes a commented app.yaml
