@@ -18,6 +18,11 @@ jobs:
         with:
           sdk: ${{ matrix.sdk }}
       - run: dart pub get
+      # Resolve the compile harness so `dart format` picks up its language version
+      # (test/consumer targets sdk ^3.3.0 → old style; an unresolved package would
+      # fall back to the current SDK's tall style and falsely flag smoke.dart).
+      - run: dart pub get
+        working-directory: test/consumer
       - run: dart format --output=none --set-exit-if-changed lib bin test/*.dart test/consumer/tool
       - run: dart analyze --fatal-infos
       # includes the compile matrix and the runtime smoke test (needs network for the harness's `pub get`)

@@ -1,9 +1,10 @@
 .PHONY: get fmt analyze test test-fast check example docs docs-test
 get:
 	dart pub get
-fmt:
+	cd test/consumer && dart pub get
+fmt: get
 	dart format lib bin test/*.dart test/consumer/tool
-analyze:
+analyze: get
 	dart analyze --fatal-infos
 test-fast:
 	dart test test/casing_test.dart test/schema_test.dart test/sources_test.dart test/validator_test.dart test/render_test.dart
