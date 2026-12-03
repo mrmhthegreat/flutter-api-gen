@@ -146,10 +146,11 @@ void _structural(AppConfig c, Issues is_) {
 
   for (final p in profiles.entries) {
     final t = (p.value as Map?)?['type'];
-    if (!_authTypes.contains(t))
+    if (!_authTypes.contains(t)) {
       is_.err(
         'auth_profiles.${p.key}.type "$t" invalid (${_authTypes.join(' | ')}).',
       );
+    }
   }
 
   for (final e in eps.entries) {
@@ -165,13 +166,13 @@ void _structural(AppConfig c, Issues is_) {
       );
     }
     final auth = d['auth'] ?? 'guest';
-    if (!profiles.containsKey(auth))
+    if (!profiles.containsKey(auth)) {
       is_.err('$where.auth "$auth" is not defined under auth_profiles.');
+    }
     final path = d['path'] as String;
-    final inPath = RegExp(r'\{(\w+)\}')
-        .allMatches(path)
-        .map((m) => m[1]!)
-        .toSet();
+    final inPath = RegExp(
+      r'\{(\w+)\}',
+    ).allMatches(path).map((m) => m[1]!).toSet();
     final declared = ((d['path_params'] as Map?) ?? {}).keys
         .map((k) => '$k')
         .toSet();
@@ -191,22 +192,25 @@ void _structural(AppConfig c, Issues is_) {
   final af = c.authFlow;
   if (af['enabled'] == true) {
     void need(String where, Object? ep) {
-      if (ep == null || !eps.containsKey(ep))
+      if (ep == null || !eps.containsKey(ep)) {
         is_.err('$where "$ep" not found in endpoints.');
+      }
     }
 
     need('auth_flow.login.endpoint', (af['login'] as Map?)?['endpoint']);
     final refresh = af['refresh'] as Map?;
-    if (refresh?['enabled'] == true)
+    if (refresh?['enabled'] == true) {
       need('auth_flow.refresh.endpoint', refresh?['endpoint']);
+    }
     final lo = (af['logout'] as Map?)?['endpoint'];
     if (lo != null) need('auth_flow.logout.endpoint', lo);
     final rg = (af['register'] as Map?)?['endpoint'];
     if (rg != null) need('auth_flow.register.endpoint', rg);
     for (final s in ((af['social_login'] as Map?) ?? {}).entries) {
       final m = s.value as Map;
-      if (m['enabled'] == true)
+      if (m['enabled'] == true) {
         need('auth_flow.social_login.${s.key}.endpoint', m['endpoint']);
+      }
     }
     final tokenKey = (af['token_storage'] as Map?)?['token_key'];
     for (final pr in profiles.entries) {
@@ -227,8 +231,9 @@ void _structural(AppConfig c, Issues is_) {
   final g = c.graphql;
   if (g['enabled'] == true) {
     if (g['endpoint'] is! String) is_.err('graphql.endpoint is required.');
-    if (g['operations'] is! Map || (g['operations'] as Map).isEmpty)
+    if (g['operations'] is! Map || (g['operations'] as Map).isEmpty) {
       is_.err('graphql.operations is empty.');
+    }
   }
 }
 

@@ -18,8 +18,9 @@ Future<void>? _pubGet;
 Future<void> _ensurePubGet() => _pubGet ??= () async {
   final offline = Platform.environment['APIGEN_OFFLINE'] == '1';
   final r = await _dart(['pub', 'get', if (offline) '--offline']);
-  if (r.exitCode != 0)
+  if (r.exitCode != 0) {
     throw StateError('pub get failed:\n${r.stdout}\n${r.stderr}');
+  }
 }();
 
 AppConfig _example([void Function(Json raw)? mutate]) {
@@ -45,9 +46,12 @@ void _noIssues(String report) {
 
 void main() {
   group('generated code compiles', () {
-    test('default: riverpod + go_router + secure_storage + graphql + screens (formatted)', () async {
-      _noIssues(await _generateAndAnalyze(_example(), format: true));
-    });
+    test(
+      'default: riverpod + go_router + secure_storage + graphql + screens (formatted)',
+      () async {
+        _noIssues(await _generateAndAnalyze(_example(), format: true));
+      },
+    );
 
     test(
       'runtime: generated client behaves correctly against a local HTTP server',

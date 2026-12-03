@@ -178,8 +178,9 @@ class Generator {
     final uri = await Isolate.resolvePackageUri(
       Uri.parse('package:flutter_api_gen/templates/'),
     );
-    if (uri == null)
+    if (uri == null) {
       throw ConfigException(['Cannot locate built-in templates.']);
+    }
     return uri.toFilePath();
   }
 
@@ -276,8 +277,9 @@ class Generator {
 
     final client = c.clientConfig;
     final baseUrl = (client['base_url'] ?? c.raw['base_url'] ?? '') as String;
-    if (c.flag(client, 'enable_connectivity_check', false))
+    if (c.flag(client, 'enable_connectivity_check', false)) {
       pkgs.add('connectivity_plus');
+    }
     pkgs.add(
       c.localStorage == 'secure_storage'
           ? 'flutter_secure_storage'
@@ -440,8 +442,9 @@ class Generator {
     if (format && written.isNotEmpty) {
       try {
         final r = await Process.run('dart', ['format', ...written]);
-        if (r.exitCode != 0)
+        if (r.exitCode != 0) {
           stderr.writeln('dart format reported: ${r.stderr}');
+        }
       } on ProcessException {
         stderr.writeln('`dart` not found on PATH, skipped formatting.');
       }

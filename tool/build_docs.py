@@ -261,18 +261,40 @@ def main() -> int:
 
     for i, (out, label, section, h1, body, tokens, src) in enumerate(rendered):
         if out == "index.html":
-            # lift the title + tagline into a hero block
-            hm = re.search(r"<h1[^>]*>(.*?)</h1>\s*(<p>.*?</p>)?", body, re.S)
-            if hm:
-                tag = hm.group(2) or ""
-                tag = re.sub(r"</?strong>", "", tag)
+            # lift a centered header block (or a plain h1 + tagline) into a hero.
+            # The README opens with:
+            #   <div align="center"><h1>..</h1><p>tagline</p><p>description</p><p class="badges">..</p></div>
+            # Python's markdown passes raw HTML blocks through unchanged, so we take the
+            # inner content (minus the <h1>, which is rebuilt) and append CTA buttons.
+            cm = re.match(r'\s*<div\s+align="center">\s*(.*?)\s*</div>', body, re.S)
+            if cm:
+                inner = cm.group(1)
+                h1m = re.search(r"<h1[^>]*>(.*?)</h1>", inner, re.S)
+                h1_text = strip_tags(h1m.group(1)) if h1m else label
+                # inner content without the <h1>; unwrap a whole-paragraph <strong>
+                rest = re.sub(r"<h1[^>]*>.*?</h1>", "", inner, flags=re.S)
+                rest = re.sub(r"<p><strong>(.*?)</strong></p>", r"<p>\1</p>", rest, flags=re.S)
+                rest = rest.strip()
                 hero = (
-                    f'<section class="hero"><h1>{strip_tags(hm.group(1))}</h1>{tag}'
+                    f'<section class="hero"><h1>{h1_text}</h1>{rest}'
                     f'<div class="cta"><a class="btn primary" href="getting-started.html">Get started</a>'
                     f'<a class="btn" href="configuration.html">Configuration reference</a>'
                     f'<a class="btn" href="{repo}">View on GitHub</a></div></section>'
                 )
-                body = hero + body[hm.end():]
+                body = hero + body[cm.end():]
+            else:
+                # fallback: a plain h1 (+ optional following tagline paragraph)
+                hm = re.search(r"<h1[^>]*>(.*?)</h1>\s*(<p>.*?</p>)?", body, re.S)
+                if hm:
+                    tag = hm.group(2) or ""
+                    tag = re.sub(r"</?strong>", "", tag)
+                    hero = (
+                        f'<section class="hero"><h1>{strip_tags(hm.group(1))}</h1>{tag}'
+                        f'<div class="cta"><a class="btn primary" href="getting-started.html">Get started</a>'
+                        f'<a class="btn" href="configuration.html">Configuration reference</a>'
+                        f'<a class="btn" href="{repo}">View on GitHub</a></div></section>'
+                    )
+                    body = hero + body[hm.end():]
 
         # right-hand outline
         flat = []

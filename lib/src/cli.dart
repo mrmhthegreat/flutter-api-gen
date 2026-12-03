@@ -92,8 +92,9 @@ class ValidateCommand extends Command<int> with _ConfigOpt {
     for (final w in r.warnings) {
       stdout.writeln('  ! $w');
     }
-    if (r.errors.isEmpty)
+    if (r.errors.isEmpty) {
       stdout.writeln('  ✓ config is valid (${r.warnings.length} warning(s))');
+    }
     return r.errors.isEmpty ? 0 : 1;
   }
 }

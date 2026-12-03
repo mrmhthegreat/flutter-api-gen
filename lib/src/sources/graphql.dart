@@ -70,10 +70,11 @@ class _Cur {
   }
 
   void expect(String t) {
-    if (!eat(t))
+    if (!eat(t)) {
       throw FormatException(
         'GraphQL: expected "$t" but found "${peek.isEmpty ? 'end of input' : peek}"',
       );
+    }
   }
 
   void skipStrings() {
@@ -226,8 +227,9 @@ GqlOperation parseOperation(String doc) {
   final vars = <GqlVariable>[];
   if (c.peek == 'query' || c.peek == 'mutation' || c.peek == 'subscription') {
     kind = c.next().text;
-    if (c.peek != '(' && c.peek != '{' && c.peek != '@')
+    if (c.peek != '(' && c.peek != '{' && c.peek != '@') {
       c.next(); // operation name
+    }
     if (c.eat('(')) {
       while (!c.done && c.peek != ')') {
         c.expect(r'$');
@@ -374,17 +376,19 @@ Object? responseSchema(
 ) {
   final rootName = sdl.roots[op.kind]!;
   final rootFields = sdl.objects[rootName];
-  if (rootFields == null)
+  if (rootFields == null) {
     throw FormatException(
       'GraphQL: root type "$rootName" ($op.kind) not found in SDL',
     );
+  }
   final m = <String, Object?>{};
   for (final child in op.root.children) {
     final f = rootFields.where((f) => f.name == child.name);
-    if (f.isEmpty)
+    if (f.isEmpty) {
       throw FormatException(
         'GraphQL: "${child.name}" is not a field of $rootName (in $opName)',
       );
+    }
     m[child.key] = _schemaFor(
       f.first.type,
       child,

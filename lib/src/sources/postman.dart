@@ -58,8 +58,9 @@ Map<String, Json> importPostman(
     if (v is bool) return 'bool';
     if (v is int) return 'int';
     if (v is double) return 'double';
-    if (v is List)
+    if (v is List) {
       return v.isEmpty ? 'List<dynamic>' : 'List<${typeOf(v.first)}>';
+    }
     if (v is Map) return 'Map<String, dynamic>';
     return 'String';
   }
@@ -130,10 +131,11 @@ Map<String, Json> importPostman(
                 return '{${m[1]}}';
               });
       }
-      if (path.contains('{{'))
+      if (path.contains('{{')) {
         warnings.add(
           'postman: $name path "$path" has unresolved {{variables}}; provide an environment file.',
         );
+      }
 
       final body = <String, Object?>{};
       final b = req['body'];

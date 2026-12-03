@@ -83,10 +83,12 @@ hr{border:0;border-top:1px solid var(--border);margin:2em 0}
 h2:hover .headerlink,h3:hover .headerlink{opacity:1;text-decoration:none}
 
 /* hero */
-.hero{padding:26px 0 8px}
+.hero{padding:26px 0 8px;text-align:center}
 .hero h1{font-size:3rem;margin:0 0 .25em;letter-spacing:-.03em;background:linear-gradient(120deg,var(--accent),#7c3aed);-webkit-background-clip:text;background-clip:text;color:transparent}
-.hero p{font-size:1.18rem;color:var(--muted);max-width:640px;margin:.4em 0}
-.hero .cta{display:flex;gap:12px;margin:22px 0 6px;flex-wrap:wrap}
+.hero p{font-size:1.18rem;color:var(--muted);max-width:640px;margin:.4em auto}
+.hero .badges{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;max-width:none;margin:14px auto 6px}
+.hero .badges img{display:inline-block;height:20px;width:auto;margin:0}
+.hero .cta{display:flex;gap:12px;margin:22px auto 6px;flex-wrap:wrap;justify-content:center}
 .btn{display:inline-block;padding:10px 18px;border-radius:10px;font-weight:600;border:1px solid var(--border);color:var(--fg);background:var(--bg-soft)}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
 .btn:hover{text-decoration:none;filter:brightness(1.06)}
