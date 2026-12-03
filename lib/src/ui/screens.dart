@@ -236,9 +236,8 @@ class _Builder {
       );
       return null;
     }
-    if (a.kind == 'logout' && !ctx.authOn) {
+    if (a.kind == 'logout' && !ctx.authOn)
       is_.err('$where.$ctxName: logout needs auth_flow.enabled.');
-    }
     final path = a.path == null ? null : normalizeRoute(a.path!).pattern;
     if (path != null && a.kind == 'navigate') {
       final target = a.path!.replaceAllMapped(RegExp(r'\{\w+\}'), (m) => ':x');
@@ -248,11 +247,10 @@ class _Builder {
       final known = ctx.routes.any(
         (r) => r.replaceAll(RegExp(r':\w+'), ':x') == bare,
       );
-      if (!known) {
+      if (!known)
         is_.warn(
           '$where.$ctxName: route "${a.path}" is not declared in ui_config.screens ($target).',
         );
-      }
     }
     final String? dartPath = a.path == null
         ? null
@@ -301,13 +299,12 @@ class _Builder {
         ctxName: 'app_bar.actions.on_tap',
         inList: s.type.endsWith('list'),
       );
-      if (act != null) {
+      if (act != null)
         out.add({
           'icon': icon,
           'tooltip': m['tooltip'] ?? label(icon),
           'action': act,
         });
-      }
     }
     return out;
   }
@@ -337,11 +334,10 @@ class _Builder {
       'multiline_text',
       'switch',
     };
-    if (!inputs.contains(input)) {
+    if (!inputs.contains(input))
       is_.err(
         '$where: field "${p.key}" input "$input" invalid (${inputs.join(' | ')}).',
       );
-    }
     if (!{'String', 'int', 'double', 'bool'}.contains(p.type)) {
       is_.err(
         '$where: field "${p.key}" has type ${p.type}, which forms cannot edit (use String/int/double/bool).',
@@ -453,11 +449,10 @@ class _Builder {
       epName = (af['login'] as Map?)?['endpoint'] as String?;
     } else if (act == 'register') {
       epName = (af['register'] as Map?)?['endpoint'] as String?;
-      if (epName == null) {
+      if (epName == null)
         is_.err(
           '$where: auth_action: register needs auth_flow.register.endpoint.',
         );
-      }
     } else {
       is_.err('$where.auth_action "$act" invalid (login | register).');
     }
@@ -522,11 +517,10 @@ class _Builder {
         '$where: dashboard endpoint ${e.name} must not require parameters.',
       );
     }
-    if (!e.response.hasResponse) {
+    if (!e.response.hasResponse)
       is_.err(
         '$where: endpoint ${e.name} has no response schema/mock_response.',
       );
-    }
     final sections = <Json>[];
     for (final sec in (def['sections'] as List?) ?? const []) {
       final m = (sec as Map).cast<String, Object?>();
@@ -534,11 +528,10 @@ class _Builder {
       final src = '${m['source'] ?? ''}';
       final t = ctx.sb.resolvePath(e.response.ty, src);
       if (w == 'metric_grid') {
-        if (t == null || t.kind != Kind.model) {
+        if (t == null || t.kind != Kind.model)
           is_.err(
             '$where: metric_grid source "$src" is not an object in ${e.name} response.',
           );
-        }
         sections.add({
           'widget': w,
           'source': dq(src),
@@ -558,11 +551,10 @@ class _Builder {
           );
         } else {
           for (final k in ['title_field', 'subtitle_field']) {
-            if (m[k] != null && !keys.contains(m[k])) {
+            if (m[k] != null && !keys.contains(m[k]))
               is_.err(
                 '$where: $k "${m[k]}" not in item fields (${keys.join(', ')}).',
               );
-            }
           }
         }
         sections.add({
@@ -713,16 +705,14 @@ class _Builder {
   void detail() {
     final e = endpoint(def['endpoint'] as String?);
     if (e == null) return;
-    if (e.body.isNotEmpty) {
+    if (e.body.isNotEmpty)
       is_.err('$where: detail endpoint ${e.name} must not take a body.');
-    }
     final args = <String>[];
     for (final p in e.pathParams.values) {
-      if (!s.routeParams.contains(p.key)) {
+      if (!s.routeParams.contains(p.key))
         is_.err(
           '$where: endpoint ${e.name} needs :${p.key} in route ${s.route}.',
         );
-      }
       args.add('${p.name}: ${routeExpr(p)}');
     }
     for (final p in e.query.values.where((p) => !p.nullable)) {
@@ -730,11 +720,10 @@ class _Builder {
         '$where: detail endpoint ${e.name} has required query param "${p.key}".',
       );
     }
-    if (!e.response.hasResponse) {
+    if (!e.response.hasResponse)
       is_.err(
         '$where: endpoint ${e.name} has no response schema/mock_response.',
       );
-    }
     s.data.addAll({
       'title': appBarTitle('Details'),
       'call': 'AppContainer.instance.api.${camel(e.name)}(${args.join(', ')})',
@@ -772,13 +761,11 @@ class _Builder {
       for (final it in (m['items'] as List?) ?? const []) {
         final im = (it as Map).cast<String, Object?>();
         final icon = '${im['icon'] ?? 'chevron_right'}';
-        if (icon != 'chevron_right' && !allowedIcons.contains(icon)) {
+        if (icon != 'chevron_right' && !allowedIcons.contains(icon))
           is_.err('$where: icon "$icon" not allowed.');
-        }
         final a = action(im['on_tap'], ctxName: 'sections.items.on_tap');
-        if (a != null) {
+        if (a != null)
           items.add({'title': im['title'] ?? '', 'icon': icon, 'action': a});
-        }
       }
       secs.add({'title': m['title'], 'items': items});
     }

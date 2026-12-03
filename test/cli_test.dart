@@ -89,45 +89,42 @@ endpoints:
       }
     });
 
-    test(
-      'init writes a starter config that validates, and refuses to overwrite',
-      () async {
-        final tmp = Directory.systemTemp.createTempSync('fg_cli');
-        try {
-          expect((await _cli(['init'], cwd: tmp.path)).exitCode, 0);
-          final cfg = File(p.join(tmp.path, 'app.yaml'));
-          expect(cfg.existsSync(), isTrue);
-          expect((await _cli(['init'], cwd: tmp.path)).exitCode, 1);
-          // a brand-new user must be able to validate and generate straight away
-          final v = await _cli(['validate', '-c', cfg.path], cwd: tmp.path);
-          expect('${v.stdout}', contains('config is valid'));
-          expect(v.exitCode, 0);
-          final g = await _cli([
-            'generate',
-            '-c',
-            cfg.path,
-            '-o',
-            p.join(tmp.path, 'out'),
-            '--no-format',
-          ], cwd: tmp.path);
-          expect(g.exitCode, 0);
-          expect(
-            File(
-              p.join(
-                tmp.path,
-                'out',
-                'ui',
-                'screens',
-                'websites_list_screen.dart',
-              ),
-            ).existsSync(),
-            isTrue,
-          );
-        } finally {
-          tmp.deleteSync(recursive: true);
-        }
-      },
-    );
+    test('init writes a starter config that validates, and refuses to overwrite', () async {
+      final tmp = Directory.systemTemp.createTempSync('fg_cli');
+      try {
+        expect((await _cli(['init'], cwd: tmp.path)).exitCode, 0);
+        final cfg = File(p.join(tmp.path, 'app.yaml'));
+        expect(cfg.existsSync(), isTrue);
+        expect((await _cli(['init'], cwd: tmp.path)).exitCode, 1);
+        // a brand-new user must be able to validate and generate straight away
+        final v = await _cli(['validate', '-c', cfg.path], cwd: tmp.path);
+        expect('${v.stdout}', contains('config is valid'));
+        expect(v.exitCode, 0);
+        final g = await _cli([
+          'generate',
+          '-c',
+          cfg.path,
+          '-o',
+          p.join(tmp.path, 'out'),
+          '--no-format',
+        ], cwd: tmp.path);
+        expect(g.exitCode, 0);
+        expect(
+          File(
+            p.join(
+              tmp.path,
+              'out',
+              'ui',
+              'screens',
+              'websites_list_screen.dart',
+            ),
+          ).existsSync(),
+          isTrue,
+        );
+      } finally {
+        tmp.deleteSync(recursive: true);
+      }
+    });
 
     test(
       'eject: ejected templates reproduce the built-in output exactly',

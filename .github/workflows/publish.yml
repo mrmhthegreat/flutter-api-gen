@@ -1,0 +1,65 @@
+name: Release
+
+# Publishes to pub.dev and creates a GitHub Release when you push a version tag:
+#
+#   1. bump `version:` in pubspec.yaml and add a `## <version>` section to CHANGELOG.md
+#   2. git commit, then:  git tag v0.1.1 && git push origin main v0.1.1
+#
+# One-time setup on pub.dev (see CONTRIBUTING.md → Releasing):
+#   package → Admin → Automated publishing → GitHub Actions
+#   repository: mrmhthegreat/flutter-api-gen   tag pattern: v{{version}}
+# No tokens or secrets are stored in GitHub: publishing uses short-lived OIDC credentials.
+
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+*']
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dart-lang/setup-dart@v1
+      - id: v
+        name: Tag must match pubspec version, and CHANGELOG must have an entry
+        run: |
+          V=$(grep -m1 '^version:' pubspec.yaml | awk '{print $2}')
+          if [ "$GITHUB_REF" != "refs/tags/v$V" ]; then
+            echo "::error::Tag $GITHUB_REF does not match pubspec.yaml version v$V"; exit 1
+          fi
+          if ! grep -q "^## $V\b" CHANGELOG.md; then
+            echo "::error::CHANGELOG.md has no '## $V' section"; exit 1
+          fi
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+      - run: dart pub get
+      - run: dart format --output=none --set-exit-if-changed lib bin test/*.dart test/consumer/tool
+      - run: dart analyze --fatal-infos
+      - run: dart test
+      - name: Dry run
+        run: dart pub publish --dry-run
+
+  publish:
+    needs: verify
+    permissions:
+      id-token: write   # required for pub.dev OIDC authentication
+    uses: dart-lang/setup-dart/.github/workflows/publish.yml@v1
+    # with:
+    #   environment: pub.dev   # optional: protect releases with required reviewers
+
+  github-release:
+    needs: [verify, publish]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract release notes from CHANGELOG.md
+        run: awk -v v="${{ needs.verify.outputs.version }}" '/^## /{p=($2==v)} p' CHANGELOG.md > notes.md
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" --title "flutter_api_gen ${GITHUB_REF_NAME}" \
+            --notes-file notes.md --verify-tag

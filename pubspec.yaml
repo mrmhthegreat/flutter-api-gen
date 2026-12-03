@@ -1,5 +1,5 @@
 name: flutter_api_gen
-description: "Flutter API generator: typed models, a Dio client, auth and screens from OpenAPI, Postman, GraphQL or one YAML file. Offline, deterministic CLI. "
+description: "Flutter API generator: typed models, a Dio client, auth and screens from OpenAPI, Postman, GraphQL or one YAML file. Offline, deterministic CLI."
 version: 0.1.0
 homepage: https://github.com/mrmhthegreat/flutter-api-gen
 repository: https://github.com/mrmhthegreat/flutter-api-gen
@@ -12,7 +12,7 @@ topics:
   - api
   - cli
 environment:
-  sdk: ^3.12.2
+  sdk: ^3.12.0
 executables:
   apigen:
 dependencies:

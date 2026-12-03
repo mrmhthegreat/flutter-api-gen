@@ -51,9 +51,8 @@ Future<Object?> loadDocument(String source, String baseDir) async {
     try {
       final req = await client.getUrl(Uri.parse(source));
       final res = await req.close();
-      if (res.statusCode != 200) {
+      if (res.statusCode != 200)
         throw ConfigException(['GET $source returned HTTP ${res.statusCode}']);
-      }
       text = await utf8.decodeStream(res);
     } on SocketException catch (e) {
       throw ConfigException(['Cannot fetch $source: ${e.message}']);
@@ -84,9 +83,8 @@ class AppConfig {
     if (!f.existsSync()) throw ConfigException(['Config not found: $file']);
     try {
       final doc = loadYaml(f.readAsStringSync());
-      if (doc is! YamlMap) {
+      if (doc is! YamlMap)
         throw ConfigException(['Root of $file must be a map']);
-      }
       return AppConfig(plain(doc)! as Json, path: file);
     } on YamlException catch (e) {
       throw ConfigException(['Invalid YAML in $file: ${e.message}']);
@@ -147,9 +145,8 @@ class AppConfig {
     final oa = (src['openapi'] as Map?)?.cast<String, Object?>();
     if (oa != null && oa['enabled'] == true) {
       final spec = await loadDocument(oa['source'] as String, baseDir);
-      if (spec is! Map) {
+      if (spec is! Map)
         throw ConfigException(['api_sources.openapi.source is not an object']);
-      }
       imported.addAll(
         importOpenApi(
           spec.cast<String, Object?>(),
@@ -175,9 +172,8 @@ class AppConfig {
     if (pm != null && pm['enabled'] == true) {
       final col = await loadDocument(pm['collection'] as String, baseDir);
       Object? env;
-      if (pm['environment'] != null) {
+      if (pm['environment'] != null)
         env = await loadDocument(pm['environment'] as String, baseDir);
-      }
       imported.addAll(
         importPostman(
           (col as Map).cast<String, Object?>(),

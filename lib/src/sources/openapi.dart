@@ -140,14 +140,12 @@ Map<String, Json> importOpenApi(
       final httpScheme = '${def['scheme'] ?? ''}'.toLowerCase();
       String? pick;
       if (type == 'http' && httpScheme == 'bearer') pick = 'bearer';
-      if ((type == 'http' && httpScheme == 'basic') || type == 'basic') {
+      if ((type == 'http' && httpScheme == 'basic') || type == 'basic')
         pick = 'basic';
-      }
       if (type == 'apiKey') pick = 'api_key';
       if (type == 'oauth2') pick = 'bearer';
-      if (pick != null && (profiles.isEmpty || profiles.contains(pick))) {
+      if (pick != null && (profiles.isEmpty || profiles.contains(pick)))
         return pick;
-      }
     }
     return defaultAuth ?? 'bearer';
   }
@@ -175,9 +173,8 @@ Map<String, Json> importOpenApi(
       final opId = op['operationId'] as String?;
       final name = unique(camel(opId ?? '$m ${pe.key}'));
       if (excludeOperations.contains(name) ||
-          (opId != null && excludeOperations.contains(opId))) {
+          (opId != null && excludeOperations.contains(opId)))
         continue;
-      }
 
       final pathParams = <String, Object?>{};
       final query = <String, Object?>{};
@@ -269,11 +266,10 @@ Map<String, Json> importOpenApi(
       };
     }
   }
-  if (out.isEmpty) {
+  if (out.isEmpty)
     warnings.add(
       'openapi: no operations imported (check include_tags / paths).',
     );
-  }
   return out;
 }
 

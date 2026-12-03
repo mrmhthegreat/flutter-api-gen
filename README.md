@@ -113,7 +113,7 @@ Browse the **[documentation site](https://mrmhthegreat.github.io/flutter-api-gen
 
 ## Requirements
 
-Dart SDK ≥ 3.12 to run the generator (it uses the `jinja` package). Generated code targets
+Dart SDK ≥ 3.13 to run the generator (it uses the `jinja` package). Generated code targets
 Flutter 3.x; the packages it needs are printed after every `generate`.
 
 ## Status

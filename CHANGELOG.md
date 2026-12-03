@@ -20,3 +20,5 @@ First release.
 - Validation that reports all problems at once, including unknown options and cross-references (screens ↔ models).
 - Template override via `project.templates_dir` and `eject`.
 - Test suite: unit, rendering, CLI, compile matrix and a runtime smoke test of the generated client.
+- Automated release: pushing a `v<version>` tag verifies, publishes to pub.dev (OIDC, no secrets) and creates a GitHub Release.
+- Documentation site (GitHub Pages) with search, dark mode and SEO metadata.

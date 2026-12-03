@@ -92,9 +92,8 @@ class Project {
         continue;
       }
       final auth = (d['auth'] ?? 'guest') as String;
-      if (!config.authProfiles.containsKey(auth)) {
+      if (!config.authProfiles.containsKey(auth))
         issues.err('$w.auth "$auth" is not defined under auth_profiles.');
-      }
       try {
         final op = parseOperation(doc);
         if (d['type'] != null && d['type'] != op.kind) {
@@ -141,11 +140,10 @@ class Project {
     final ui = config.uiConfig;
     final defs = (ui['screens'] as List?) ?? const [];
     if (!config.flag(config.generation, 'generate_screens', false)) {
-      if (defs.isNotEmpty) {
+      if (defs.isNotEmpty)
         issues.warn(
           'ui_config.screens is defined but generation.generate_screens is false, no screens generated.',
         );
-      }
       return;
     }
     // first pass: collect routes so navigate() targets can be checked
@@ -166,22 +164,19 @@ class Project {
     for (var i = 0; i < defs.length; i++) {
       final s = ScreenSpec.build((defs[i] as Map).cast(), i, ctx);
       if (s == null) continue;
-      if (!names.add(s.name)) {
+      if (!names.add(s.name))
         issues.err('ui_config.screens: duplicate screen name ${s.name}.');
-      }
-      if (!seenRoutes.add(s.route)) {
+      if (!seenRoutes.add(s.route))
         issues.err('ui_config.screens: duplicate route ${s.route}.');
-      }
       screens.add(s);
     }
     if (screens.isNotEmpty) {
       final r = ctx;
       for (final need in [r.homeRoute, if (r.authOn) r.loginRoute]) {
-        if (!routes.contains(need)) {
+        if (!routes.contains(need))
           issues.err(
             'A screen with route $need is required (auth_flow.routes / redirects point to it).',
           );
-        }
       }
     }
   }

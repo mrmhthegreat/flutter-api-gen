@@ -1,0 +1,25 @@
+# pub.dev package contents. NOTE: when .pubignore exists, .gitignore is NOT consulted,
+# so the git-ignored entries are repeated here.
+.dart_tool/
+.packages
+build/
+pubspec.lock
+*.iml
+.idea/
+.vscode/
+.DS_Store
+pubspec_overrides.yaml
+.local/
+site/
+test/consumer/lib/generated/
+test/consumer/pubspec.lock
+test/stubs/*/pubspec.lock
+tool/docs/node_modules/
+tool/docs/package-lock.json
+
+# repo-only files that users of the package don't need
+.github/
+tool/
+test/stubs/
+test/consumer/
+Makefile

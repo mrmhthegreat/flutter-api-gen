@@ -51,3 +51,38 @@ and links to non-doc files (e.g. `example/app.yaml`) become links to the file on
 3. Push to `main`: `.github/workflows/docs.yml` builds, tests and deploys. The site appears at
    `https://<user-or-org>.github.io/<repo>/`. Pull requests build and test the docs without deploying.
 4. Set the real repository URL in `pubspec.yaml` (`repository:`) so local builds link correctly; CI passes the URL automatically.
+
+## Releasing (pub.dev)
+
+Releases are automated: pushing a version tag publishes to pub.dev and creates a GitHub Release
+(`.github/workflows/publish.yml`). No tokens are stored in GitHub; pub.dev trusts the workflow through short-lived OIDC credentials.
+
+### One-time setup
+
+1. **Publish the first version by hand.** Automated publishing can only be enabled for a package that already exists.
+   ```bash
+   dart pub publish --dry-run     # check what will be uploaded (≈ 80 KB)
+   dart pub publish               # signs you in with your Google account
+   ```
+2. On pub.dev open the package → **Admin** → **Automated publishing** → *Enable publishing from GitHub Actions*:
+   * Repository: `mrmhthegreat/flutter-api-gen`
+   * Tag pattern: `v{{version}}`
+3. *(optional)* Require approval for releases: create a GitHub environment named `pub.dev` with required reviewers, tick
+   *Require a GitHub Actions environment* on pub.dev, and uncomment `environment: pub.dev` in `publish.yml`.
+
+### Every release
+
+1. Bump `version:` in `pubspec.yaml` and add a matching `## <version>` section to `CHANGELOG.md`.
+2. Commit and push to `main`.
+3. Tag and push the tag:
+   ```bash
+   git tag v0.1.1 && git push origin v0.1.1
+   ```
+
+The workflow first **verifies** that the tag equals the `pubspec.yaml` version and that `CHANGELOG.md` has an entry for it, runs format,
+analysis and the full test suite, and does a `dart pub publish --dry-run`. Only if all of that passes does it publish, and then it creates
+the GitHub Release using the changelog section as notes. A failed check publishes nothing.
+
+Good to know: published versions are permanent (you can *retract* but not delete); what is uploaded is controlled by `.pubignore`
+(when it exists, `.gitignore` is not used, so keep both in sync); `test/package_test.dart` checks pub.dev basics (name, description length,
+topics, license, changelog entry) on every CI run.
