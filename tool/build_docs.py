@@ -27,7 +27,8 @@ HERE = Path(__file__).resolve().parent / "docs"
 
 # (output file, nav label, source file, nav section)
 PAGES = [
-    ("index.html", "Overview", "README.md", "Start"),
+    ("index.html", "Home", "tool/docs/landing.html", "Start"),
+    ("overview.html", "Overview", "README.md", "Start"),
     ("getting-started.html", "Getting started", "docs/getting-started.md", "Start"),
     ("configuration.html", "Configuration", "docs/configuration.md", "Reference"),
     ("importers.html", "Importers", "docs/importers.md", "Reference"),
@@ -48,6 +49,7 @@ TITLE_SUFFIX = " – flutter_api_gen"
 # Unique, human-written meta descriptions (50-165 chars). Enforced by tool/docs/site.test.js.
 DESCRIPTIONS = {
     "index.html": "Flutter API generator: create typed models, a Dio client, auth and screens from OpenAPI, Postman, GraphQL or one YAML file. Offline CLI.",
+    "overview.html": "Project overview for flutter_api_gen: what it generates, supported input formats, guarantees, requirements and where to find each part of the docs.",
     "getting-started.html": "Install the flutter_api_gen CLI, write an app.yaml, validate it, generate Flutter API code and wire it into your app with Riverpod, Bloc, GetX or Provider.",
     "configuration.html": "Complete app.yaml reference for flutter_api_gen: project options, Dio client, auth profiles, error handling, pagination, endpoints and schema syntax.",
     "importers.html": "Generate Flutter API code from an OpenAPI 3 or Swagger spec, a Postman collection or a GraphQL schema with flutter_api_gen. Supported features and limits.",
@@ -84,7 +86,7 @@ TEMPLATE = """<!doctype html>
 <script>(function(){var t;try{t=localStorage.getItem('fg-theme')}catch(e){}if(!t)t=(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';document.documentElement.setAttribute('data-theme',t)})()</script>
 <link rel="stylesheet" href="assets/style.css">
 </head>
-<body>
+<body class="@@BODYCLASS@@">
 <header class="topbar">
   <button class="iconbtn menu-btn" id="menu" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
   <a class="brand" href="index.html">@@LOGO@@ flutter_api_gen <small>v@@VERSION@@</small></a>
@@ -236,7 +238,7 @@ def main() -> int:
     for out, label, src, section in PAGES:
         md = make_md()
         text = (ROOT / src).read_text(encoding="utf-8")
-        body = md.convert(text)
+        body = text if src.endswith(".html") else md.convert(text)  # landing page is hand-written HTML
         m = re.search(r"<h1[^>]*>(.*?)</h1>", body, re.S)
         h1 = strip_tags(m.group(1)) if m else label
         body = rewrite_links(body, src, repo, branch, problems)
@@ -260,41 +262,16 @@ def main() -> int:
     ids_by_page: dict[str, set[str]] = {}
 
     for i, (out, label, section, h1, body, tokens, src) in enumerate(rendered):
-        if out == "index.html":
-            # lift a centered header block (or a plain h1 + tagline) into a hero.
-            # The README opens with:
-            #   <div align="center"><h1>..</h1><p>tagline</p><p>description</p><p class="badges">..</p></div>
-            # Python's markdown passes raw HTML blocks through unchanged, so we take the
-            # inner content (minus the <h1>, which is rebuilt) and append CTA buttons.
+        if out == "overview.html":
+            # lift the README's centered header block into a hero.
             cm = re.match(r'\s*<div\s+align="center">\s*(.*?)\s*</div>', body, re.S)
             if cm:
                 inner = cm.group(1)
                 h1m = re.search(r"<h1[^>]*>(.*?)</h1>", inner, re.S)
                 h1_text = strip_tags(h1m.group(1)) if h1m else label
-                # inner content without the <h1>; unwrap a whole-paragraph <strong>
                 rest = re.sub(r"<h1[^>]*>.*?</h1>", "", inner, flags=re.S)
-                rest = re.sub(r"<p><strong>(.*?)</strong></p>", r"<p>\1</p>", rest, flags=re.S)
-                rest = rest.strip()
-                hero = (
-                    f'<section class="hero"><h1>{h1_text}</h1>{rest}'
-                    f'<div class="cta"><a class="btn primary" href="getting-started.html">Get started</a>'
-                    f'<a class="btn" href="configuration.html">Configuration reference</a>'
-                    f'<a class="btn" href="{repo}">View on GitHub</a></div></section>'
-                )
-                body = hero + body[cm.end():]
-            else:
-                # fallback: a plain h1 (+ optional following tagline paragraph)
-                hm = re.search(r"<h1[^>]*>(.*?)</h1>\s*(<p>.*?</p>)?", body, re.S)
-                if hm:
-                    tag = hm.group(2) or ""
-                    tag = re.sub(r"</?strong>", "", tag)
-                    hero = (
-                        f'<section class="hero"><h1>{strip_tags(hm.group(1))}</h1>{tag}'
-                        f'<div class="cta"><a class="btn primary" href="getting-started.html">Get started</a>'
-                        f'<a class="btn" href="configuration.html">Configuration reference</a>'
-                        f'<a class="btn" href="{repo}">View on GitHub</a></div></section>'
-                    )
-                    body = hero + body[hm.end():]
+                rest = re.sub(r"<p><strong>(.*?)</strong></p>", r"<p>\1</p>", rest, flags=re.S).strip()
+                body = f'<section class="hero"><h1>{h1_text}</h1>{rest}</section>' + body[cm.end():]
 
         # right-hand outline
         flat = []
@@ -315,18 +292,19 @@ def main() -> int:
             o, l = rendered[idx][0], rendered[idx][1]
             return f'<a class="{cls}" href="{o}"><small>{word}</small>{html.escape(l)}</a>'
 
-        pager = f'<div class="pager">{card(i - 1, "prev", "← Previous")}{card(i + 1, "next", "Next →")}</div>'
+        pager = "" if out == "index.html" else f'<div class="pager">{card(i - 1, "prev", "← Previous")}{card(i + 1, "next", "Next →")}</div>'
         edit = f'<a href="{repo}/edit/{branch}/{src}">Edit this page on GitHub</a>'
         footer = f"flutter_api_gen v{version} · MIT licensed · {edit}"
 
         desc = DESCRIPTIONS[out]
-        title = INDEX_TITLE if out == "index.html" else f"{h1}{TITLE_SUFFIX}"
+        title = INDEX_TITLE if out == "index.html" else f"{label if out == 'overview.html' else h1}{TITLE_SUFFIX}"
         canon = f"{site}/" if out == "index.html" else f"{site}/{out}"
         seo = seo_block(title, desc, canon, out == "index.html", site, repo, version)
         page = (
             TEMPLATE.replace("@@TITLE@@", html.escape(title))
             .replace("@@DESC@@", html.escape(desc, quote=True))
             .replace("@@SEO@@", seo)
+            .replace("@@BODYCLASS@@", "landing" if out == "index.html" else "doc")
             .replace("@@FAVICON@@", FAVICON)
             .replace("@@LOGO@@", LOGO)
             .replace("@@VERSION@@", version)
@@ -345,10 +323,10 @@ def main() -> int:
     nf = (
         TEMPLATE.replace("@@TITLE@@", "Page not found · flutter_api_gen").replace("@@DESC@@", "Page not found")
         .replace("@@SEO@@", '<meta name="robots" content="noindex">')
-        .replace("@@FAVICON@@", FAVICON).replace("@@LOGO@@", LOGO).replace("@@VERSION@@", version)
+        .replace("@@BODYCLASS@@", "doc").replace("@@FAVICON@@", FAVICON).replace("@@LOGO@@", LOGO).replace("@@VERSION@@", version)
         .replace("@@REPO@@", repo).replace("@@NAV@@", nav("")).replace("@@TOC@@", "").replace("@@PAGER@@", "")
         .replace("@@FOOTER@@", f"flutter_api_gen v{version}")
-        .replace("@@CONTENT@@", '<h1>Page not found</h1><p>That page does not exist. Try the <a href="index.html">overview</a> or the search box above.</p>')
+        .replace("@@CONTENT@@", '<h1>Page not found</h1><p>That page does not exist. Try the <a href="index.html">home page</a> or the search box above.</p>')
     )
     (out_dir / "404.html").write_text(nf, encoding="utf-8")
 

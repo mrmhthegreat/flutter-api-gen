@@ -1,0 +1,76 @@
+<section class="lp-hero">
+  <p class="lp-pill">Pre-1.0 · MIT · Dart &amp; Flutter</p>
+  <h1>Generate your Flutter API layer from one YAML file</h1>
+  <p class="lp-lead">Describe your API in YAML, or point at an OpenAPI, Postman or GraphQL spec. flutter_api_gen writes typed models, a Dio client with retries and token refresh, auth, typed errors and optional screens. It runs offline, and the same input always produces the same output.</p>
+  <div class="cta"><a class="btn primary" href="../../docs/getting-started.md">Get started</a><a class="btn" href="../../docs/configuration.md">Read the docs</a><a class="btn" href="https://github.com/mrmhthegreat/flutter-api-gen">GitHub</a></div>
+  <pre><code>dart pub global activate flutter_api_gen</code></pre>
+</section>
+
+<section class="lp-demo">
+  <div><h2>You write this</h2><pre><code>endpoints:
+  login:
+    path: /api/auth/login
+    method: POST
+    auth: guest
+    body_params: { email: String, password: String }
+    schema:
+      token: String
+      user: { id: int, name: String }</code></pre></div>
+  <div><h2>You call this</h2><pre><code>final api = AppContainer.instance.api;
+
+// typed result: LoginResponse
+final session = await api.login(
+  email: 'a@b.c',
+  password: '…',
+);
+print(session.user.name);</code></pre></div>
+</section>
+
+<section class="lp-sec">
+  <h2>Three commands</h2>
+  <div class="lp-steps">
+    <div><h3>1. <code>apigen init</code></h3><p>Writes a commented <code>app.yaml</code> to start from.</p></div>
+    <div><h3>2. <code>apigen validate</code></h3><p>Lists every problem at once, each with its YAML path.</p></div>
+    <div><h3>3. <code>apigen generate</code></h3><p>Writes the whole API layer into <code>lib/generated/</code>.</p></div>
+  </div>
+</section>
+
+<section class="lp-sec">
+  <h2>What you get</h2>
+  <div class="lp-grid">
+    <div><h3>Typed models</h3><p>Immutable classes with <code>fromJson</code>, <code>toJson</code>, equality and <code>toString</code>.</p></div>
+    <div><h3>A resilient client</h3><p>Dio with timeouts, retry and backoff, <code>Retry-After</code> support, and 401 → refresh → retry.</p></div>
+    <div><h3>Auth profiles</h3><p>None, basic, header, bearer or custom signing (HMAC, timestamp, UUID).</p></div>
+    <div><h3>Typed errors</h3><p>Exceptions generated from your <code>error_handling</code> rules.</p></div>
+    <div><h3>Your state management</h3><p>Riverpod, Bloc (Cubit), GetX or Provider adapters.</p></div>
+    <div><h3>Optional screens</h3><p>Login, dashboard, paginated list, form, detail and settings, with a theme and router.</p></div>
+  </div>
+</section>
+
+<section class="lp-sec">
+  <h2>Start from what you already have</h2>
+  <table>
+    <thead><tr><th>You have</th><th>flutter_api_gen reads</th><th>You get</th></tr></thead>
+    <tbody>
+      <tr><td>An OpenAPI or Swagger spec</td><td><code>api_sources.openapi</code></td><td>One typed method per operation, exact models</td></tr>
+      <tr><td>A Postman collection</td><td><code>api_sources.postman</code></td><td>Methods and models from saved example responses</td></tr>
+      <tr><td>A GraphQL schema and operations</td><td><code>graphql</code></td><td>Typed operations, models from the selection set</td></tr>
+      <tr><td>An example payload</td><td><code>endpoints.*.mock_response</code></td><td>Models inferred from the sample</td></tr>
+    </tbody>
+  </table>
+  <p>Imported endpoints merge under your hand-written <code>endpoints:</code>, so you can override one key without copying the whole operation. <a href="../../docs/importers.md">Importer details</a></p>
+</section>
+
+<section class="lp-sec">
+  <h2>Checked, not just generated</h2>
+  <div class="lp-grid">
+    <div><h3>It compiles</h3><p>Analyzed with <code>--fatal-warnings</code> for every state-management, routing and storage combination.</p></div>
+    <div><h3>It behaves</h3><p>A smoke test drives it against a local server: auth, refresh, backoff, rate limits, HMAC and pagination.</p></div>
+    <div><h3>It is repeatable</h3><p>Byte-identical output on every run. <a href="../../docs/testing.md">See what is tested</a></p></div>
+  </div>
+</section>
+
+<section class="lp-cta">
+  <h2>Ready to try it?</h2>
+  <div class="cta"><a class="btn primary" href="../../docs/getting-started.md">Get started</a><a class="btn" href="../../README.md">Project overview</a><a class="btn" href="https://pub.dev/packages/flutter_api_gen">pub.dev</a></div>
+</section>
