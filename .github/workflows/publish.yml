@@ -34,6 +34,8 @@ jobs:
           fi
           echo "version=$V" >> "$GITHUB_OUTPUT"
       - run: dart pub get
+      - run: dart pub get                    # add
+        working-directory: test/consumer     # add
       - run: dart format --output=none --set-exit-if-changed lib bin test/*.dart test/consumer/tool
       - run: dart analyze --fatal-infos
       - run: dart test
