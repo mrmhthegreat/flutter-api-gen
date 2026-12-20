@@ -117,22 +117,22 @@ A complete, runnable example that exercises every feature is in [`example/app.ya
   401→refresh→retry, 503 backoff, 429 `Retry-After`, typed errors, HMAC signing, pagination.
 * **Deterministic**: byte-identical output across runs; ejected templates reproduce the built-ins exactly.
 
-See [docs/testing.md](docs/testing.md) for what is and is not covered.
+See [doc/testing.md](doc/testing.md) for what is and is not covered.
 
 ## Documentation
 
-Browse the **[documentation site](https://mrmhthegreat.github.io/flutter-api-gen/)** (built from `docs/` and published by CI; see [Contributing](CONTRIBUTING.md#documentation-site) to build it locally), or read the Markdown directly:
+Browse the **[documentation site](https://mrmhthegreat.github.io/flutter-api-gen/)** (built from `doc/` and published by CI; see [Contributing](CONTRIBUTING.md#documentation-site) to build it locally), or read the Markdown directly:
 
 | Section | What it covers |
 |---|---|
-| [Getting started](docs/getting-started.md) | Install, first run, wiring into an app |
-| [Configuration reference](docs/configuration.md) | Every key, with defaults |
-| [Importers](docs/importers.md) | OpenAPI, Postman, GraphQL — what is supported, what isn't |
-| [Screens](docs/screens.md) | The seven screen types and the action mini-language |
-| [Customising templates](docs/templates.md) | Override any file; full template-context reference |
-| [Architecture](docs/architecture.md) | Pipeline and design decisions |
-| [Testing](docs/testing.md) | What the test matrix covers |
-| [Troubleshooting](docs/troubleshooting.md) | Common errors and known limitations |
+| [Getting started](doc/getting-started.md) | Install, first run, wiring into an app |
+| [Configuration reference](doc/configuration.md) | Every key, with defaults |
+| [Importers](doc/importers.md) | OpenAPI, Postman, GraphQL — what is supported, what isn't |
+| [Screens](doc/screens.md) | The seven screen types and the action mini-language |
+| [Customising templates](doc/templates.md) | Override any file; full template-context reference |
+| [Architecture](doc/architecture.md) | Pipeline and design decisions |
+| [Testing](doc/testing.md) | What the test matrix covers |
+| [Troubleshooting](doc/troubleshooting.md) | Common errors and known limitations |
 
 ## Requirements
 
@@ -142,7 +142,7 @@ Flutter 3.x; the packages it needs are printed after every `generate`.
 ## Status
 
 Pre-1.0. The config schema may still change between minor versions; see the [CHANGELOG](CHANGELOG.md).
-Known limitations are listed in [docs/troubleshooting.md](docs/troubleshooting.md#known-limitations).
+Known limitations are listed in [doc/troubleshooting.md](doc/troubleshooting.md#known-limitations).
 
 ## Contributing
 

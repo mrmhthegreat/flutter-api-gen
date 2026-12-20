@@ -13,14 +13,14 @@ dart test
 
 ## Where things live
 
-See [docs/architecture.md](docs/architecture.md). In short: `lib/src/**` is the generator,
+See [doc/architecture.md](doc/architecture.md). In short: `lib/src/**` is the generator,
 `lib/templates/**` are the Jinja templates, `test/**` the suite, `test/stubs` + `test/consumer` the compile/runtime harness.
 
 ## Rules of thumb
 
 1. **Dart computes, templates lay out.** Put logic in generator code (tested), keep templates simple.
 2. **Every change to generated output needs a test**: a compile variant in `test/e2e_test.dart`, and a runtime check in `test/consumer/tool/smoke.dart` when the behaviour is pure Dart.
-3. **Every new config option** is read in `generator.dart`, added to `_knownKeys` (`validator.dart`), documented in `docs/configuration.md`, and covered by a validator test.
+3. **Every new config option** is read in `generator.dart`, added to `_knownKeys` (`validator.dart`), documented in `doc/configuration.md`, and covered by a validator test.
 4. **Error messages name the YAML path** and say how to fix it. Tests assert on message text.
 5. **Determinism**: no timestamps, no map-order dependence, no environment reads at generation time.
 6. If a template starts using a new Flutter API, extend `test/stubs/flutter` **to match the real signature**, and make sure the `flutter-compile` CI job passes.
@@ -31,7 +31,7 @@ Conventional-ish messages (`feat:`, `fix:`, `docs:`, `test:`). Update `CHANGELOG
 
 ## Documentation site
 
-The site is built from the Markdown in `docs/`, `README.md`, `CHANGELOG.md`, `CONTRIBUTING.md` and `SECURITY.md`
+The site is built from the Markdown in `doc/`, `README.md`, `CHANGELOG.md`, `CONTRIBUTING.md` and `SECURITY.md`
 by `tool/build_docs.py` (Python 3, `markdown` + `pygments`; no CDN, works offline). It fails on any broken internal link or anchor.
 
 ```bash

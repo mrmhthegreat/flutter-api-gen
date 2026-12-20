@@ -1,7 +1,7 @@
 # ==============================================================================
 # flutter_api_gen — starter app.yaml   (offline & deterministic: NO live API calls)
 # Self-contained: importers and GraphQL are switched OFF. Turn them on (and point them at
-# your own files) once you have an OpenAPI/Postman/GraphQL spec: see docs/importers.md.
+# your own files) once you have an OpenAPI/Postman/GraphQL spec: see doc/importers.md.
 #
 #   apigen validate -c app.yaml        check everything, list ALL problems
 #   apigen generate -c app.yaml        generate (add --dry-run to preview)

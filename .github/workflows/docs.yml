@@ -1,14 +1,14 @@
 name: Docs
 
-# Builds the documentation site from docs/*.md, README.md, CHANGELOG.md, … and deploys it to GitHub Pages.
+# Builds the documentation site from doc/*.md, README.md, CHANGELOG.md, … and deploys it to GitHub Pages.
 # One-time setup: repository Settings → Pages → Build and deployment → Source: "GitHub Actions".
 
 on:
   push:
     branches: [main]
-    paths: ['docs/**', 'README.md', 'CHANGELOG.md', 'CONTRIBUTING.md', 'SECURITY.md', 'pubspec.yaml', 'tool/build_docs.py', 'tool/requirements-docs.txt', 'tool/docs/**', '.github/workflows/docs.yml']
+    paths: ['doc/**', 'README.md', 'CHANGELOG.md', 'CONTRIBUTING.md', 'SECURITY.md', 'pubspec.yaml', 'tool/build_docs.py', 'tool/requirements-docs.txt', 'tool/docs/**', '.github/workflows/docs.yml']
   pull_request:
-    paths: ['docs/**', 'README.md', 'CHANGELOG.md', 'CONTRIBUTING.md', 'SECURITY.md', 'pubspec.yaml', 'tool/build_docs.py', 'tool/requirements-docs.txt', 'tool/docs/**']
+    paths: ['doc/**', 'README.md', 'CHANGELOG.md', 'CONTRIBUTING.md', 'SECURITY.md', 'pubspec.yaml', 'tool/build_docs.py', 'tool/requirements-docs.txt', 'tool/docs/**']
   workflow_dispatch:
 
 permissions:
