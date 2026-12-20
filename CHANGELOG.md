@@ -4,6 +4,9 @@ All notable changes are documented here. Format: [Keep a Changelog](https://keep
 
 ## Unreleased
 
+## 0.2.0
+
+...
 ### Fixed
 - **Generated code that did not compile** when: a path, query and body parameter share a name (`PUT /users/{id}` with an `id` in the body → `id` and `bodyId`); two JSON keys map to one field name (`created_at` + `createdAt`); a key is `hashCode`, `toString`… or contains `$`; an object has no fields; an endpoint is named after a Dart keyword; two statuses in `error_handling` share one exception; a GraphQL variable is called `data`.
 - **Wrong requests**: path placeholders with dashes (`/admins/{admin-id}`) were sent literally; text path parameters were not percent-encoded; `DateTime` in a JSON body failed to encode and `List<File>` was not uploaded.
