@@ -3,20 +3,50 @@ import 'config.dart';
 import 'schema.dart';
 
 class Param {
-  Param(this.key, String raw)
+  Param(this.key, String raw, {String? name})
     : nullable = raw.trim().endsWith('?'),
       type = raw.trim().replaceAll('?', ''),
-      name = dartIdent(key);
+      name = name ?? dartIdent(key);
   final String key, type, name;
   final bool nullable;
-  bool get isFile => type == 'File';
+  bool get isFile => type == 'File' || type == 'List<File>';
+
+  /// Expression that puts this parameter into a query string or JSON body.
+  String get valueExpr => switch (type) {
+    'File' => 'await MultipartFile.fromFile($name.path)',
+    'List<File>' =>
+      '[for (final f in $name) await MultipartFile.fromFile(f.path)]',
+    'DateTime' => '$name.toIso8601String()',
+    'List<DateTime>' => '[for (final d in $name) d.toIso8601String()]',
+    _ => name,
+  };
+
+  /// Same, interpolated into a URL path (percent-encoded when it is text).
+  String get pathExpr => switch (type) {
+    'int' || 'double' || 'bool' => '\${$name}',
+    'String' => '\${Uri.encodeComponent($name)}',
+    'DateTime' => '\${Uri.encodeComponent($name.toIso8601String())}',
+    _ => "\${Uri.encodeComponent('\$$name')}",
+  };
   String get dartType => nullable ? '$type?' : type;
 }
 
-Map<String, Param> _params(Object? m) => {
-  for (final e in ((m as Map?) ?? {}).entries)
-    e.key.toString(): Param(e.key.toString(), '${e.value}'),
-};
+/// `{name}` placeholders in an endpoint path; names may contain dashes or dots.
+final pathParamRe = RegExp(r'\{([^{}]+)\}');
+
+/// [used] is shared by path, query and body so the generated method never
+/// declares the same argument twice (`PUT /users/{id}` with an `id` in the
+/// body -> `id` and `bodyId`).
+Map<String, Param> _params(Object? m, Set<String> used, String prefix) {
+  final out = <String, Param>{};
+  for (final e in ((m as Map?) ?? {}).entries) {
+    final key = '${e.key}';
+    var name = dartIdent(key);
+    if (used.contains(name)) name = dartIdent('$prefix $key');
+    out[key] = Param(key, '${e.value}', name: uniqueName(name, used));
+  }
+  return out;
+}
 
 /// One endpoint, pre-computed into plain strings so templates stay declarative.
 class EndpointSpec {
@@ -24,11 +54,13 @@ class EndpointSpec {
     method = ((def['method'] ?? 'GET') as String).toUpperCase();
     auth = (def['auth'] ?? 'guest') as String;
     final rawPath = def['path'] as String;
+    // `res` is a local variable of every generated method.
+    final used = {'res'};
+    pathParams = _params(def['path_params'], used, 'path');
+    query = _params(def['query_params'], used, 'query');
+    body = _params(def['body_params'], used, 'body');
     path =
-        "'${rawPath.replaceAllMapped(RegExp(r'\{(\w+)\}'), (m) => '\${${dartIdent(m[1]!)}}')}'";
-    pathParams = _params(def['path_params']);
-    query = _params(def['query_params']);
-    body = _params(def['body_params']);
+        "'${rawPath.splitMapJoin(pathParamRe, onMatch: (m) => pathParams[m[1]]!.pathExpr, onNonMatch: escapeDart)}'";
 
     final root = pascal('${name}Response');
     if (def.containsKey('schema')) {
@@ -55,23 +87,19 @@ class EndpointSpec {
 
   String get queryExpr => query.isEmpty
       ? ''
-      : '{${query.values.map((p) => '${p.nullable ? 'if (${p.name} != null) ' : ''}\'${p.key}\': ${p.name}').join(', ')}}';
+      : '{${query.values.map((p) => '${p.nullable ? 'if (${p.name} != null) ' : ''}\'${escapeDart(p.key)}\': ${p.valueExpr}').join(', ')}}';
 
   String get bodyExpr {
     if (body.isEmpty) return '';
-    String entry(Param p) {
-      final v = p.isFile
-          ? 'await MultipartFile.fromFile(${p.name}.path)'
-          : p.name;
-      return '${p.nullable ? 'if (${p.name} != null) ' : ''}\'${p.key}\': $v';
-    }
+    String entry(Param p) =>
+        '${p.nullable ? 'if (${p.name} != null) ' : ''}\'${escapeDart(p.key)}\': ${p.valueExpr}';
 
     final map = '{${body.values.map(entry).join(', ')}}';
     return hasFile ? 'FormData.fromMap($map)' : map;
   }
 
   Json toMap() => {
-    'name': camel(name),
+    'name': dartIdent(name),
     'method': method,
     'auth': auth,
     'path': path,

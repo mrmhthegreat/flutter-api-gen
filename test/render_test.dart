@@ -56,6 +56,36 @@ void main() {
       },
     );
 
+    test('model_options reach the generated models', () async {
+      final cfg = _example();
+      (cfg.raw['model_options'] as Map)['snake_case_to_camel'] = false;
+      (cfg.raw['model_options'] as Map)['nullable_by_default'] = true;
+      final models = (await Generator(
+        cfg,
+      ).build()).files['models/models.dart']!;
+      expect(models, contains('int? total_websites;'));
+    });
+
+    test('text path parameters are percent-encoded', () async {
+      final cfg = AppConfig({
+        'auth_profiles': {
+          'guest': {'type': 'none'},
+        },
+        'endpoints': {
+          'getFile': {
+            'path': '/files/{file-name}/v/{n}',
+            'path_params': {'file-name': 'String', 'n': 'int'},
+            'schema': 'String',
+          },
+        },
+      });
+      final api = (await Generator(cfg).build()).files['api/api_service.dart']!;
+      expect(
+        api,
+        contains(r"'/files/${Uri.encodeComponent(fileName)}/v/${n}'"),
+      );
+    });
+
     test('dependency list reflects the chosen stack', () async {
       final cfg = _example();
       (cfg.raw['project'] as Map)['state_management'] = 'bloc';

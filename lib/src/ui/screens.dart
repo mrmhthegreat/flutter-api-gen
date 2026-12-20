@@ -582,7 +582,7 @@ class _Builder {
     }
     s.data.addAll({
       'title': appBarTitle('Dashboard'),
-      'call': 'AppContainer.instance.api.${camel(e.name)}()',
+      'call': 'AppContainer.instance.api.${dartIdent(e.name)}()',
       'pullToRefresh': def['pull_to_refresh'] ?? true,
       'sections': sections,
       'actions': appBarActions(),
@@ -677,7 +677,7 @@ class _Builder {
         }
         del = {
           'call':
-              'AppContainer.instance.api.${camel(de.name)}(${dargs.join(', ')})',
+              'AppContainer.instance.api.${dartIdent(de.name)}(${dargs.join(', ')})',
           'confirm': sd['confirm'] ?? true,
         };
       }
@@ -692,7 +692,8 @@ class _Builder {
     );
     s.data.addAll({
       'title': appBarTitle('List'),
-      'call': 'AppContainer.instance.api.${camel(e.name)}(${args.join(', ')})',
+      'call':
+          'AppContainer.instance.api.${dartIdent(e.name)}(${args.join(', ')})',
       'dataPath': dataPath == null ? null : dq(dataPath),
       'paginated': paginated,
       'limit': limit,
@@ -737,7 +738,8 @@ class _Builder {
     }
     s.data.addAll({
       'title': appBarTitle('Details'),
-      'call': 'AppContainer.instance.api.${camel(e.name)}(${args.join(', ')})',
+      'call':
+          'AppContainer.instance.api.${dartIdent(e.name)}(${args.join(', ')})',
       'fields': [
         for (final f in (def['fields'] as List?) ?? const []) dq('$f'),
       ],
@@ -757,7 +759,7 @@ class _Builder {
       'title': appBarTitle('Form'),
       'fields': f.fields,
       'call':
-          'AppContainer.instance.api.${camel(e.name)}(${f.args.join(', ')})',
+          'AppContainer.instance.api.${dartIdent(e.name)}(${f.args.join(', ')})',
       'submitLabel': def['submit_label'] ?? 'Save',
       'onSuccess': ok,
       'successMessage': def['success_message'],

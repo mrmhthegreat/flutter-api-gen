@@ -6,7 +6,7 @@ import 'package:flutter_api_gen/flutter_api_gen.dart';
 Future<void> main(List<String> args) async {
   final runner =
       CommandRunner<int>(
-          'flutter_api_gen',
+          'apigen',
           'Generate a Flutter API layer from one YAML file (Jinja templates).',
         )
         ..addCommand(GenerateCommand())

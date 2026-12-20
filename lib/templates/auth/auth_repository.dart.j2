@@ -139,10 +139,15 @@ class AuthRepository extends ChangeNotifier {
         data: {{ auth.refresh.body }},
 {% endif %}
         auth: {{ auth.refresh.auth|quote }},
+        refreshOn401: false,
       );
       return await _saveSession(res.data);
-    } on ApiException {
-      await logout(callApi: false);
+    } on ApiException catch (e) {
+      // Only a rejected refresh token ends the session. Being offline, a
+      // timeout or a 5xx must not sign the user out.
+      if (const [400, 401, 403].contains(e.statusCode)) {
+        await logout(callApi: false);
+      }
       return false;
     }
   }

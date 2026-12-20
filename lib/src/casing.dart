@@ -42,6 +42,7 @@ const _reserved = {
   'is',
   'new',
   'null',
+  'rethrow',
   'return',
   'static',
   'super',
@@ -59,6 +60,19 @@ const _reserved = {
   'type',
   'import',
 };
+
+/// Escapes [s] for use inside a single-quoted Dart string literal.
+String escapeDart(String s) =>
+    s.replaceAll(r'\', r'\\').replaceAll("'", r"\'").replaceAll(r'$', r'\$');
+
+/// Returns [name], or [name]2, [name]3… when it is already in [used].
+String uniqueName(String name, Set<String> used) {
+  var n = name, i = 2;
+  while (!used.add(n)) {
+    n = '$name${i++}';
+  }
+  return n;
+}
 
 /// Safe Dart identifier for a field / parameter.
 String dartIdent(String raw, {bool convert = true}) {

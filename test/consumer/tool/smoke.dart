@@ -9,8 +9,10 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 class MemStore implements KeyValueStore {
   final data = <String, String>{};
+  bool broken = false;
   @override
-  Future<String?> read(String key) async => data[key];
+  Future<String?> read(String key) async =>
+      broken ? throw StateError('keystore locked') : data[key];
   @override
   Future<void> write(String key, String value) async => data[key] = value;
   @override
@@ -32,7 +34,7 @@ void check(bool ok, String msg) {
 Future<void> main() async {
   const secret = 'topsecret', apiKey = 'key123';
   var validToken = 'tok1';
-  var flakyHits = 0, rateHits = 0, refreshCalls = 0;
+  var flakyHits = 0, rateHits = 0, refreshCalls = 0, refreshStatus = 200;
   String? seenApiKeyHeader;
 
   final server = await HttpServer.bind('127.0.0.1', 0);
@@ -79,6 +81,11 @@ Future<void> main() async {
             : send(401, {'message': 'expired'});
       case 'POST /api/auth/refresh':
         refreshCalls++;
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+        if (refreshStatus != 200) {
+          send(refreshStatus, {'message': 'refresh failed'});
+          return;
+        }
         validToken = 'tok2';
         send(200, {'token': 'tok2', 'refresh_token': 'r2'});
       case 'GET /flaky':
@@ -186,6 +193,46 @@ Future<void> main() async {
     'expired token refreshed once, request retried',
   );
 
+  refreshCalls = 0;
+  validToken = 'rotated-again';
+  final many = await Future.wait([
+    for (var i = 0; i < 5; i++) c.api.getDashboard(),
+  ]);
+  check(
+    refreshCalls == 1 && many.length == 5,
+    '5 parallel 401s share one refresh',
+  );
+
+  validToken = 'rotated-while-backend-down';
+  refreshStatus = 501; // not in retry_status_codes: fails at once
+  try {
+    await c.api.getDashboard();
+    check(false, 'should throw');
+  } on ApiException catch (e) {
+    check(
+      e.statusCode == 401 &&
+          c.auth.status == AuthStatus.authenticated &&
+          store.data['refresh_token'] == 'r2',
+      'a server error during refresh does not sign the user out',
+    );
+  }
+  refreshStatus = 200;
+  await c.api.getDashboard();
+
+  store.broken = true;
+  try {
+    await c.api.getDashboard().timeout(const Duration(seconds: 5));
+    check(false, 'should throw');
+  } on ApiException catch (e) {
+    check(
+      e.message.contains('keystore locked'),
+      'token storage failure surfaces as ApiException',
+    );
+  } catch (e) {
+    check(false, 'token storage failure surfaces as ApiException (got $e)');
+  }
+  store.broken = false;
+
   stdout.writeln('retries');
   final sw = Stopwatch()..start();
   final flaky = await c.client.request<dynamic>('GET', '/flaky');
@@ -259,6 +306,20 @@ Future<void> main() async {
     list.data.length == 3 && list.data.first.name == 'w0',
     'OpenAPI-imported endpoint parsed into typed models',
   );
+
+  refreshStatus = 401;
+  validToken = 'revoked';
+  try {
+    await c.api.getDashboard();
+    check(false, 'should throw');
+  } on UnauthorizedException {
+    check(
+      c.auth.status == AuthStatus.unauthenticated && store.data.isEmpty,
+      'a rejected refresh token ends the session',
+    );
+  }
+  refreshStatus = 200;
+  await c.auth.login(email: 'a@b.c', password: 'x');
 
   stdout.writeln('logout');
   await c.auth.logout();

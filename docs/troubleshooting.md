@@ -25,7 +25,7 @@
 ## Known limitations
 
 * Cursor-based pagination is not generated (page/offset only).
-* OpenAPI: `oneOf`/`anyOf` → `dynamic`; enums → `String`; model names derive from endpoints, not `$ref` names; non-object request bodies are skipped.
+* OpenAPI: `oneOf`/`anyOf` of several types → `dynamic`; header parameters and external `$ref`s are not generated (you get a warning); enums → `String`; model names derive from endpoints, not `$ref` names; non-object request bodies are skipped.
 * Postman: v2.1 only; raw bodies must be JSON objects.
 * GraphQL: no subscriptions, no introspection JSON, no named fragments.
 * Generated model `==` compares `Map` fields by reference (lists are compared deeply).

@@ -22,12 +22,20 @@ Map<String, Json> importOpenApi(
       ? ((spec['securityDefinitions'] as Map?) ?? {})
       : (((spec['components'] as Map?)?['securitySchemes'] as Map?) ?? {});
 
-  Object? deref(Object? node, [Set<String>? seen]) {
+  final externalRefs = <String>{};
+  Object? deref(Object? node) {
     var n = node;
     var guard = 0;
     while (n is Map && n[r'$ref'] is String && guard++ < 20) {
       final ref = n[r'$ref'] as String;
-      if (!ref.startsWith('#/')) return <String, Object?>{};
+      if (!ref.startsWith('#/')) {
+        if (externalRefs.add(ref)) {
+          warnings.add(
+            'openapi: external \$ref "$ref" is not followed, typed as dynamic (bundle the spec into one file).',
+          );
+        }
+        return <String, Object?>{};
+      }
       Object? cur = spec;
       for (final seg in ref.substring(2).split('/')) {
         cur = cur is Map
@@ -39,33 +47,81 @@ Map<String, Json> importOpenApi(
     return n;
   }
 
+  /// Resolves `$ref`, merges `allOf` (with sibling `properties`/`required`) and
+  /// unwraps "X or null" unions, whichever way the spec spells them
+  /// (`nullable`, `type: [X, null]`, `anyOf: [X, {type: null}]`).
+  /// Every `$ref` followed is added to [refs].
+  (Json?, bool) resolve(Object? raw, Set<String> refs, [int depth = 0]) {
+    if (raw is Map && raw[r'$ref'] is String) refs.add(raw[r'$ref'] as String);
+    final node = deref(raw);
+    if (node is! Map || depth > 20) return (null, false);
+    var s = node.cast<String, Object?>();
+    var nullable = s['nullable'] == true || s['x-nullable'] == true;
+
+    final type = s['type'];
+    if (type is List) {
+      final types = type.where((t) => t != 'null').toList();
+      nullable = nullable || types.length < type.length;
+      s = {...s, 'type': types.length == 1 ? types.single : null};
+    }
+
+    if (s['allOf'] is List) {
+      final props = <String, Object?>{};
+      final required = <Object?>{};
+      Json? other; // allOf around a single enum/scalar/array
+      for (final part in [
+        ...s['allOf'] as List,
+        {...s}..remove('allOf'),
+      ]) {
+        final (ps, _) = resolve(part, refs, depth + 1);
+        if (ps == null) continue;
+        if (ps['properties'] is Map) {
+          props.addAll((ps['properties'] as Map).cast());
+        } else if (ps['type'] != null ||
+            ps['oneOf'] != null ||
+            ps['anyOf'] != null) {
+          other ??= ps;
+        }
+        required.addAll((ps['required'] as List?) ?? const []);
+      }
+      s = props.isEmpty
+          ? {...?other}
+          : {
+              'type': 'object',
+              'properties': props,
+              'required': required.toList(),
+            };
+      return (s, nullable);
+    }
+
+    final union = s['oneOf'] ?? s['anyOf'];
+    if (union is List) {
+      final real = union
+          .where((u) => !(u is Map && u['type'] == 'null'))
+          .toList();
+      nullable = nullable || real.length < union.length;
+      if (real.length == 1) {
+        final (only, n) = resolve(real.single, refs, depth + 1);
+        return (only, nullable || n);
+      }
+    }
+    return (s, nullable);
+  }
+
   // ---- JSON-schema -> flutter_api_gen `schema:` value ----
   Object? convert(Object? raw, Set<String> stack, int depth) {
     if (depth > 8) return 'Map';
-    String? refName;
-    if (raw is Map && raw[r'$ref'] is String) {
-      refName = raw[r'$ref'] as String;
-      if (stack.contains(refName)) return 'Map'; // recursive type
+    if (raw is Map && stack.contains(raw[r'$ref'])) {
+      return 'Map'; // recursive type
     }
-    final s = deref(raw);
-    if (s is! Map) return 'dynamic';
-    final nextStack = {...stack, if (refName != null) refName};
-    var nullable = s['nullable'] == true || s['x-nullable'] == true;
-    var type = s['type'];
-    if (type is List) {
-      nullable = nullable || type.contains('null');
-      type = type.firstWhere((t) => t != 'null', orElse: () => null);
-    }
+    final refs = <String>{};
+    final (s, nullable) = resolve(raw, refs);
+    if (s == null) return 'dynamic';
+    final nextStack = {...stack, ...refs};
+    final type = s['type'];
 
     Object? result;
-    if (s['allOf'] is List) {
-      final props = <String, Object?>{};
-      for (final part in s['allOf'] as List) {
-        final c = convert(part, nextStack, depth + 1);
-        if (c is Map) props.addAll(c.cast<String, Object?>());
-      }
-      result = props;
-    } else if (s['oneOf'] != null || s['anyOf'] != null) {
+    if (s['oneOf'] != null || s['anyOf'] != null) {
       result = 'dynamic';
     } else if (type == 'object' || s['properties'] is Map) {
       final props = (s['properties'] as Map?) ?? {};
@@ -100,10 +156,9 @@ Map<String, Json> importOpenApi(
   }
 
   String paramType(Object? raw) {
-    final s = deref(raw);
-    if (s is! Map) return 'String';
-    final t = s['type'];
-    switch (t) {
+    final (s, _) = resolve(raw, {});
+    if (s == null) return 'String';
+    switch (s['type']) {
       case 'integer':
         return 'int';
       case 'number':
@@ -203,31 +258,38 @@ Map<String, Json> importOpenApi(
           body[pn] = req ? type : '$type?';
         } else if (where == 'body') {
           bodySchema = prm['schema'];
+        } else if (where == 'header' &&
+            req &&
+            !const {
+              'accept',
+              'content-type',
+              'authorization',
+            }.contains(pn.toLowerCase())) {
+          warnings.add(
+            'openapi: $name needs the header "$pn", which is not generated; set it in client_config.global_headers or an auth profile.',
+          );
         }
       }
 
       if (!isV2 && op['requestBody'] != null) {
         final rb = deref(op['requestBody']);
         final content = ((rb as Map?)?['content'] as Map?) ?? {};
-        final ct = [
-          'application/json',
-          'multipart/form-data',
-          'application/x-www-form-urlencoded',
-        ].firstWhere(content.containsKey, orElse: () => '');
-        if (ct.isNotEmpty) {
-          bodySchema = (content[ct] as Map)['schema'];
-        }
+        final media =
+            _jsonMedia(content) ??
+            content['multipart/form-data'] ??
+            content['application/x-www-form-urlencoded'];
+        if (media is Map) bodySchema = media['schema'];
       }
       if (bodySchema != null) {
-        final bs = deref(bodySchema);
-        final props = (bs is Map) ? (bs['properties'] as Map?) : null;
+        final (bs, _) = resolve(bodySchema, {});
+        final props = bs?['properties'] as Map?;
         if (props == null) {
           warnings.add(
             'openapi: $name has a non-object request body; body skipped (add body_params manually).',
           );
         } else {
           final required = {
-            for (final r in (bs! as Map)['required'] as List? ?? const []) '$r',
+            for (final r in bs!['required'] as List? ?? const []) '$r',
           };
           props.forEach((k, v) {
             final t = paramType(v);
@@ -253,8 +315,7 @@ Map<String, Json> importOpenApi(
         if (r is Map) {
           respSchema = isV2
               ? r['schema']
-              : ((r['content'] as Map?)?['application/json']
-                    as Map?)?['schema'];
+              : (_jsonMedia(r['content'] as Map? ?? {}) as Map?)?['schema'];
         }
       }
 
@@ -275,6 +336,18 @@ Map<String, Json> importOpenApi(
     );
   }
   return out;
+}
+
+/// The JSON entry of an OpenAPI `content` map: also matches
+/// `application/json; charset=utf-8`, `application/hal+json` and `*/*`.
+Object? _jsonMedia(Map content) {
+  final json = RegExp(r'^application/([\w.-]+\+)?json\b', caseSensitive: false);
+  return content['application/json'] ??
+      content.entries
+          .where((e) => json.hasMatch('${e.key}'))
+          .firstOrNull
+          ?.value ??
+      content['*/*'];
 }
 
 Object? _nullable(Object? v) {

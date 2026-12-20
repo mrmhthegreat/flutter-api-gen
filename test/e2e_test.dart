@@ -127,6 +127,55 @@ void main() {
       );
     });
 
+    test('awkward but valid specs (name clashes, DateTime/File lists, '
+        'shared exceptions)', () async {
+      final cfg = AppConfig({
+        'name': 'tricky',
+        'auth_profiles': {
+          'guest': {'type': 'none'},
+        },
+        'error_handling': {
+          '422': {'exception': 'ServerException', 'errors_path': 'errors'},
+          '500': {'exception': 'ServerException'},
+          '503': {
+            'exception': 'ServerException',
+            'retry_after_path': 'retry_after',
+          },
+        },
+        'api_sources': {
+          'openapi': {
+            'enabled': true,
+            'source': p.join(_root, 'test', 'fixtures', 'tricky.openapi.yaml'),
+          },
+        },
+        'graphql': {
+          'enabled': true,
+          'endpoint': '/graphql',
+          'operations': {
+            'createItem': {
+              'document':
+                  r'mutation M($data: ItemInput!) { create(data: $data) { id } }',
+            },
+          },
+        },
+        'endpoints': {
+          'bookings': {
+            'path': '/bookings',
+            'method': 'POST',
+            'query_params': {'since': 'DateTime?', 'res': 'String'},
+            'body_params': {
+              'when': 'DateTime',
+              'days': 'List<DateTime>',
+              'photos': 'List<File>',
+            },
+            'mock_response': <String, Object?>{},
+          },
+          'switch': {'path': '/s', 'method': 'POST'},
+        },
+      });
+      _noIssues(await _generateAndAnalyze(cfg));
+    });
+
     test('graphql only', () async {
       _noIssues(
         await _generateAndAnalyze(

@@ -38,6 +38,16 @@ class FieldSpec {
 class ModelSpec {
   ModelSpec(this.name, this.fields);
   final String name;
+
+  bool sameShapeAs(ModelSpec o) =>
+      fields.length == o.fields.length &&
+      Iterable<int>.generate(fields.length).every(
+        (i) =>
+            fields[i].jsonKey == o.fields[i].jsonKey &&
+            fields[i].type == o.fields[i].type &&
+            fields[i].nullable == o.fields[i].nullable,
+      );
+
   final List<FieldSpec> fields;
   Json toMap() => {
     'name': name,
@@ -72,7 +82,7 @@ class SchemaBuilder {
     Object? value, {
     String access = 'res.data',
   }) {
-    final t = _infer(value, rootName, null);
+    final (t, _) = _infer([value], rootName);
     return RootInfo(t.dart, _from(t, access, false), ty: t);
   }
 
@@ -119,35 +129,64 @@ class SchemaBuilder {
 
   // ---------- inference from example values ----------
 
-  Ty _infer(Object? v, String hint, bool? _) {
-    if (v == null) return Ty(Kind.dyn, 'dynamic');
-    if (v is bool) return Ty(Kind.prim, 'bool');
-    if (v is int) return Ty(Kind.num_, 'int');
-    if (v is double) return Ty(Kind.num_, 'double');
-    if (v is String) {
-      return _iso.hasMatch(v) && v.length > 9
-          ? Ty(Kind.date, 'DateTime')
-          : Ty(Kind.prim, 'String');
-    }
-    if (v is List) {
-      final e = v.isEmpty
-          ? Ty(Kind.dyn, 'dynamic')
-          : _infer(v.first, '${hint}Item', null);
-      return Ty(Kind.list, 'List<${e.dart}>', inner: e);
-    }
-    if (v is Map) {
+  /// Infers one type from every example of the same value. List elements are
+  /// looked at together, so a key missing from (or null in) some of them
+  /// becomes nullable and `[1, 2.5]` is a `List<double>`.
+  (Ty, bool) _infer(List<Object?> samples, String hint) {
+    final vs = samples.where((v) => v != null).toList();
+    final nullable = vs.length < samples.length;
+    final dyn = Ty(Kind.dyn, 'dynamic');
+    if (vs.isEmpty) return (dyn, nullable);
+
+    if (vs.every((v) => v is Map)) {
       final name = pascal(hint);
+      final keys = {for (final v in vs) ...(v! as Map).keys.map((k) => '$k')};
       final fields = <FieldSpec>[];
-      v.forEach((k, val) {
-        final key = k.toString();
-        final t = _infer(val, '$name${pascal(key)}', null);
-        final nullable = nullableByDefault || val == null;
-        fields.add(_field(key, t, nullable));
-      });
-      models[name] = ModelSpec(name, fields);
-      return Ty(Kind.model, name);
+      final used = <String>{};
+      for (final key in keys) {
+        final having = [
+          for (final v in vs)
+            if ((v! as Map).containsKey(key)) (v as Map)[key],
+        ];
+        final (t, n) = _infer(having, '$name${pascal(key)}');
+        final optional = n || having.length < vs.length;
+        fields.add(_field(key, t, nullableByDefault || optional, used));
+      }
+      return (_model(name, fields), nullable);
     }
-    return Ty(Kind.dyn, 'dynamic');
+    if (vs.every((v) => v is List)) {
+      final all = [for (final v in vs) ...(v! as List)];
+      final (e, elementNullable) = _infer(all, '${hint}Item');
+      final el = elementNullable ? dyn : e;
+      return (Ty(Kind.list, 'List<${el.dart}>', inner: el), nullable);
+    }
+    if (vs.every((v) => v is bool)) return (Ty(Kind.prim, 'bool'), nullable);
+    if (vs.every((v) => v is int)) return (Ty(Kind.num_, 'int'), nullable);
+    if (vs.every((v) => v is num)) return (Ty(Kind.num_, 'double'), nullable);
+    if (vs.every((v) => v is String)) {
+      final date = vs.every(
+        (v) => _iso.hasMatch(v! as String) && (v as String).length > 9,
+      );
+      return (
+        date ? Ty(Kind.date, 'DateTime') : Ty(Kind.prim, 'String'),
+        nullable,
+      );
+    }
+    return (dyn, nullable); // mixed types
+  }
+
+  /// Registers a class. An object without fields is a plain map, and two
+  /// different shapes that map to one name get distinct classes.
+  Ty _model(String name, List<FieldSpec> fields) {
+    if (fields.isEmpty) return Ty(Kind.prim, 'Map<String, dynamic>');
+    var spec = ModelSpec(name, fields);
+    for (var i = 2; ; i++) {
+      final existing = models[spec.name];
+      if (existing == null || existing.sameShapeAs(spec)) break;
+      spec = ModelSpec('$name$i', fields);
+    }
+    models[spec.name] = spec;
+    return Ty(Kind.model, spec.name);
   }
 
   // ---------- explicit schema ("String?", "List<int>", nested maps) ----------
@@ -172,13 +211,13 @@ class SchemaBuilder {
     if (s is Map) {
       final name = pascal(hint);
       final fields = <FieldSpec>[];
+      final used = <String>{};
       s.forEach((k, val) {
         final key = k.toString();
         final (t, n) = _schemaTy(val, '$name${pascal(key)}');
-        fields.add(_field(key, t, n));
+        fields.add(_field(key, t, n, used));
       });
-      models[name] = ModelSpec(name, fields);
-      return (Ty(Kind.model, name), false);
+      return (_model(name, fields), false);
     }
     return (Ty(Kind.dyn, 'dynamic'), false);
   }
@@ -200,9 +239,21 @@ class SchemaBuilder {
 
   // ---------- code expressions ----------
 
-  FieldSpec _field(String key, Ty t, bool nullable) {
-    final name = dartIdent(key, convert: snakeToCamel);
-    final access = "json['$key']";
+  /// Members every generated class already has.
+  static const _members = {
+    'hashCode',
+    'runtimeType',
+    'toString',
+    'noSuchMethod',
+    'toJson',
+    'fromJson',
+  };
+
+  FieldSpec _field(String key, Ty t, bool nullable, Set<String> used) {
+    var name = dartIdent(key, convert: snakeToCamel);
+    if (_members.contains(name)) name = '${name}Value';
+    name = uniqueName(name, used);
+    final access = "json['${escapeDart(key)}']";
     return FieldSpec(
       key,
       name,

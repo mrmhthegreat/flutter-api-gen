@@ -1,0 +1,47 @@
+openapi: 3.0.0
+# Valid OpenAPI that real-world generators produce and that used to break the output.
+info: {title: tricky, version: "1"}
+components:
+  schemas:
+    Status: {type: string, enum: [active, off]}
+    Base: {type: object, required: [id], properties: {id: {type: integer}}}
+    User:
+      type: object
+      required: [username, status]
+      properties:
+        username: {type: string}
+        status: {allOf: [{$ref: '#/components/schemas/Status'}]}
+        $meta: {type: string}
+        created_at: {type: string}
+        createdAt: {type: string}
+        hashCode: {type: integer}
+        nickname: {anyOf: [{type: string}, {type: 'null'}]}
+        age: {type: [integer, 'null']}
+        settings: {type: object, properties: {}}
+    Admin:
+      allOf: [{$ref: '#/components/schemas/Base'}]
+      properties: {level: {type: integer}}
+paths:
+  /users/{username}:
+    put:
+      operationId: updateUser
+      parameters:
+        - {name: username, in: path, required: true, schema: {type: string}}
+        - {name: X-Trace, in: header, required: true, schema: {type: string}}
+      requestBody: {content: {application/json: {schema: {$ref: '#/components/schemas/User'}}}}
+      responses: {'200': {content: {'application/json; charset=utf-8': {schema: {$ref: '#/components/schemas/User'}}}}}
+  /admins/{admin-id}:
+    get:
+      operationId: getAdmin
+      parameters: [{name: admin-id, in: path, required: true, schema: {type: string}}]
+      responses: {'200': {content: {application/json: {schema: {$ref: '#/components/schemas/Admin'}}}}}
+    post:
+      operationId: makeAdmin
+      parameters: [{name: admin-id, in: path, required: true, schema: {type: string}}]
+      requestBody: {content: {application/json: {schema: {$ref: '#/components/schemas/Admin'}}}}
+      responses: {'200': {content: {application/json: {schema: {$ref: '#/components/schemas/User'}}}}}
+  /tags:
+    post:
+      operationId: putTags
+      requestBody: {required: true, content: {application/json: {schema: {type: array, items: {type: string}}}}}
+      responses: {'204': {description: x}}

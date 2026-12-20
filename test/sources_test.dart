@@ -84,6 +84,58 @@ void main() {
       expect(eps['listWebsites']!['auth'], 'api_key');
     });
 
+    test(
+      'allOf, nullable unions, JSON media types and header params',
+      () async {
+        final w = <String>[];
+        final doc = await loadDocument(
+          p.join('test', 'fixtures', 'tricky.openapi.yaml'),
+          '.',
+        );
+        final eps = importOpenApi(
+          (doc! as Map).cast<String, Object?>(),
+          profiles: {'guest'},
+          warnings: w,
+        );
+        final user = eps['updateUser']!['schema']! as Map;
+        expect(user['status'], 'String'); // allOf around one enum
+        expect(user['nickname'], 'String?'); // anyOf: [string, null]
+        expect(user['age'], 'int?'); // type: [integer, null]
+        // properties next to allOf are kept, in responses and request bodies
+        expect(
+          eps['getAdmin']!['schema'],
+          equals({'id': 'int', 'level': 'int?'}),
+        );
+        expect(
+          eps['makeAdmin']!['body_params'],
+          equals({'id': 'int', 'level': 'int?'}),
+        );
+        expect(w, contains(contains('needs the header "X-Trace"')));
+      },
+    );
+
+    test('external \$ref is reported instead of silently dropped', () {
+      final w = <String>[];
+      importOpenApi({
+        'paths': {
+          '/a': {
+            'get': {
+              'responses': {
+                '200': {
+                  'content': {
+                    'application/json': {
+                      'schema': {r'$ref': 'other.yaml#/A'},
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      }, warnings: w);
+      expect(w.single, contains('other.yaml#/A'));
+    });
+
     test('Swagger 2.0 document', () {
       final eps = importOpenApi({
         'swagger': '2.0',

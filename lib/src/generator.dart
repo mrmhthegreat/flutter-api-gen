@@ -12,10 +12,7 @@ import 'validator.dart';
 
 // ---------------------------------------------------------------- helpers ---
 
-String _esc(String s) =>
-    s.replaceAll(r'\', r'\\').replaceAll("'", r"\'").replaceAll(r'$', r'\$');
-
-String q(String s) => "'${_esc(s)}'";
+String q(String s) => "'${escapeDart(s)}'";
 
 final _envRe = RegExp(r'\$\{(\w+)(?::-([^}]*))?\}');
 
@@ -31,12 +28,12 @@ String dartExpr(String s) {
   var last = 0;
   for (final m in ms) {
     b
-      ..write(_esc(s.substring(last, m.start)))
+      ..write(escapeDart(s.substring(last, m.start)))
       ..write('\${${lookup(m)}}');
     last = m.end;
   }
   b
-    ..write(_esc(s.substring(last)))
+    ..write(escapeDart(s.substring(last)))
     ..write("'");
   return b.toString();
 }
@@ -263,11 +260,23 @@ class Generator {
       for (final e in c.authProfiles.entries)
         _buildProfile(e.key, (e.value as Map).cast(), pkgs, c.localStorage),
     ];
+    // Several statuses may share one exception (500 and 503 -> ServerException):
+    // the class is emitted once, with every field any of them needs.
+    bool anyWith(Object? exception, String key) => c.errorHandling.values.any(
+      (v) => (v as Map)['exception'] == exception && v[key] != null,
+    );
+    final declared = <Object?>{'ApiException'};
     final errors = [
       for (final e in c.errorHandling.entries)
         {
           'status': int.parse(e.key),
           'exception': (e.value as Map)['exception'],
+          'declare': declared.add((e.value as Map)['exception']),
+          'hasErrors': anyWith((e.value as Map)['exception'], 'errors_path'),
+          'hasRetryAfter': anyWith(
+            (e.value as Map)['exception'],
+            'retry_after_path',
+          ),
           'message': (e.value as Map)['message'],
           'messagePath': (e.value as Map)['message_path'],
           'errorsPath': (e.value as Map)['errors_path'],

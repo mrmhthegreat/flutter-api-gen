@@ -416,6 +416,12 @@ String _varDart(GqlType t, Sdl? sdl) {
   };
 }
 
+/// `data`, `res`… are local variables of the generated method.
+String _varIdent(String name) {
+  final id = dartIdent(name);
+  return const {'data', 'res', 'body', 'errs'}.contains(id) ? '${id}Value' : id;
+}
+
 class GqlOpSpec {
   GqlOpSpec(
     this.name,
@@ -434,7 +440,7 @@ class GqlOpSpec {
     final parts = <String>[];
     for (final v in variables) {
       final dt = _varDart(v.type, sdl);
-      final id = dartIdent(v.name);
+      final id = _varIdent(v.name);
       if (v.type.nonNull && v.defaultLiteral == null) {
         parts.add('required $dt $id');
       } else if (v.defaultLiteral != null) {
@@ -461,7 +467,7 @@ class GqlOpSpec {
     if (variables.isEmpty) return '<String, dynamic>{}';
     final parts = [
       for (final v in variables)
-        '${(!v.type.nonNull && v.defaultLiteral == null) || (v.defaultLiteral != null && !RegExp(r'^(-?\d+(\.\d+)?|true|false|".*")$').hasMatch(v.defaultLiteral!)) ? 'if (${dartIdent(v.name)} != null) ' : ''}\'${v.name}\': ${dartIdent(v.name)}',
+        '${(!v.type.nonNull && v.defaultLiteral == null) || (v.defaultLiteral != null && !RegExp(r'^(-?\d+(\.\d+)?|true|false|".*")$').hasMatch(v.defaultLiteral!)) ? 'if (${_varIdent(v.name)} != null) ' : ''}\'${v.name}\': ${_varIdent(v.name)}',
     ];
     return '{${parts.join(', ')}}';
   }

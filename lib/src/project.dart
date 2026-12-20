@@ -16,7 +16,7 @@ class GqlOpBuilt {
   final RootInfo response;
 
   Json toMap() => {
-    'name': camel(spec.name),
+    'name': dartIdent(spec.name),
     'kind': spec.kind,
     'auth': spec.auth,
     'signature': spec.signature,
@@ -29,10 +29,22 @@ class GqlOpBuilt {
 
 /// All specs derived from the config. Built once, used by validation + templates.
 class Project {
-  Project(this.config, this.issues);
+  Project(this.config, this.issues)
+    : sb = SchemaBuilder(
+        snakeToCamel: config.flag(
+          config.modelOptions,
+          'snake_case_to_camel',
+          true,
+        ),
+        nullableByDefault: config.flag(
+          config.modelOptions,
+          'nullable_by_default',
+          false,
+        ),
+      );
   final AppConfig config;
   final Issues issues;
-  final SchemaBuilder sb = SchemaBuilder();
+  final SchemaBuilder sb;
   final Map<String, EndpointSpec> endpoints = {};
   final List<GqlOpBuilt> gqlOps = [];
   final List<ScreenSpec> screens = [];

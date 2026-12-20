@@ -102,7 +102,15 @@ class AppConfig {
   /// Warnings produced while importing OpenAPI/Postman sources.
   final List<String> sourceWarnings = [];
 
-  Json section(String key) => (raw[key] as Map?)?.cast<String, Object?>() ?? {};
+  Json section(String key) {
+    final v = raw[key];
+    if (v == null) return {};
+    if (v is! Map) {
+      throw ConfigException(['$key: must be a map (key: value), got: $v']);
+    }
+    return v.cast<String, Object?>();
+  }
+
   List<Object?> list(String key) => (raw[key] as List?) ?? const [];
 
   Json get project => section('project');
@@ -137,6 +145,12 @@ class AppConfig {
 
   bool flag(Json s, String k, bool d) => (s[k] as bool?) ?? d;
 
+  String _required(Json section, String path, String key) {
+    final v = section[key];
+    if (v is String && v.isNotEmpty) return v;
+    throw ConfigException(['$path.$key is required (a file path or URL).']);
+  }
+
   /// Imports `api_sources` (OpenAPI / Postman) and merges `endpoints:` over them.
   /// Manual entries win key-by-key; `enabled: false` drops an imported endpoint.
   Future<void> resolveSources() async {
@@ -146,7 +160,10 @@ class AppConfig {
 
     final oa = (src['openapi'] as Map?)?.cast<String, Object?>();
     if (oa != null && oa['enabled'] == true) {
-      final spec = await loadDocument(oa['source'] as String, baseDir);
+      final spec = await loadDocument(
+        _required(oa, 'api_sources.openapi', 'source'),
+        baseDir,
+      );
       if (spec is! Map) {
         throw ConfigException(['api_sources.openapi.source is not an object']);
       }
@@ -173,7 +190,10 @@ class AppConfig {
 
     final pm = (src['postman'] as Map?)?.cast<String, Object?>();
     if (pm != null && pm['enabled'] == true) {
-      final col = await loadDocument(pm['collection'] as String, baseDir);
+      final col = await loadDocument(
+        _required(pm, 'api_sources.postman', 'collection'),
+        baseDir,
+      );
       Object? env;
       if (pm['environment'] != null) {
         env = await loadDocument(pm['environment'] as String, baseDir);
@@ -192,6 +212,9 @@ class AppConfig {
 
     final merged = <String, Json>{...imported};
     section('endpoints').forEach((name, def) {
+      if (def != null && def is! Map) {
+        throw ConfigException(['endpoints.$name must be a map, got: $def']);
+      }
       final d = (def as Map?)?.cast<String, Object?>() ?? {};
       if (d['enabled'] == false) {
         merged.remove(name);

@@ -14,14 +14,14 @@ class NetworkException extends ApiException {
   NetworkException([super.message = 'No internet connection']);
 }
 
-{% for e in errors %}
+{% for e in errors if e.declare %}
 class {{ e.exception }} extends ApiException {
-  {{ e.exception }}(super.message, {super.statusCode, super.data{% if e.errorsPath %}, this.errors{% endif %}{% if e.retryAfterPath %}, this.retryAfter{% endif %}});
-{% if e.errorsPath %}
+  {{ e.exception }}(super.message, {super.statusCode, super.data{% if e.hasErrors %}, this.errors{% endif %}{% if e.hasRetryAfter %}, this.retryAfter{% endif %}});
+{% if e.hasErrors %}
 
   final dynamic errors;
 {% endif %}
-{% if e.retryAfterPath %}
+{% if e.hasRetryAfter %}
 
   final int? retryAfter;
 {% endif %}

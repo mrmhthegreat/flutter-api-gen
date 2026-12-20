@@ -19,6 +19,18 @@ class AuthInterceptor extends Interceptor {
 
   @override
   Future<void> onRequest(RequestOptions options, RequestInterceptorHandler handler) async {
+    try {
+      await _authorize(options);
+    } catch (e, st) {
+      // e.g. secure storage is locked: keep the real cause in the error message.
+      return handler.reject(
+        DioException(requestOptions: options, error: e, stackTrace: st, message: 'Could not prepare credentials: $e'),
+      );
+    }
+    handler.next(options);
+  }
+
+  Future<void> _authorize(RequestOptions options) async {
     final profile = options.extra['auth'] as String? ?? 'guest';
     switch (profile) {
 {% for p in profiles %}
@@ -31,7 +43,6 @@ class AuthInterceptor extends Interceptor {
         }
 {% endfor %}
     }
-    handler.next(options);
   }
 }
 {% if 'crypto' in pkgs %}

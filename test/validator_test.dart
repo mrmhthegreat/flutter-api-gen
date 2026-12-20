@@ -56,6 +56,42 @@ void main() {
       expect(_has(a.errors, 'path_params.id'), isTrue);
     });
 
+    test('error_handling entries are checked', () {
+      final a = _run(
+        (r) => r['error_handling'] = {
+          '4xx': {'exception': 'ClientException'},
+          '404': null,
+          '503': {'exception': 'NetworkException'},
+        },
+      );
+      expect(_has(a.errors, 'error_handling.4xx: the key must be'), isTrue);
+      expect(_has(a.errors, 'error_handling.404.exception must be'), isTrue);
+      expect(_has(a.errors, '"NetworkException" is already used'), isTrue);
+    });
+
+    test('wrongly shaped sections give a message, not a cast error', () async {
+      await expectLater(
+        AppConfig({
+          'endpoints': ['a'],
+        }).resolveSources(),
+        throwsA(isA<ConfigException>()),
+      );
+      await expectLater(
+        AppConfig({
+          'api_sources': {
+            'openapi': {'enabled': true},
+          },
+        }).resolveSources(),
+        throwsA(
+          isA<ConfigException>().having(
+            (e) => e.errors.single,
+            'message',
+            contains('api_sources.openapi.source is required'),
+          ),
+        ),
+      );
+    });
+
     test('unknown top-level keys warn', () {
       final a = _run((r) => r['wat'] = 1);
       expect(_has(a.warnings, '"wat"'), isTrue);

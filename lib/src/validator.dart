@@ -1,4 +1,5 @@
 import 'config.dart';
+import 'endpoints.dart';
 import 'issues.dart';
 import 'project.dart';
 
@@ -170,9 +171,7 @@ void _structural(AppConfig c, Issues is_) {
       is_.err('$where.auth "$auth" is not defined under auth_profiles.');
     }
     final path = d['path'] as String;
-    final inPath = RegExp(
-      r'\{(\w+)\}',
-    ).allMatches(path).map((m) => m[1]!).toSet();
+    final inPath = pathParamRe.allMatches(path).map((m) => m[1]!).toSet();
     final declared = ((d['path_params'] as Map?) ?? {}).keys
         .map((k) => '$k')
         .toSet();
@@ -186,6 +185,23 @@ void _structural(AppConfig c, Issues is_) {
         !d.containsKey('schema') &&
         '${d['method'] ?? 'GET'}'.toUpperCase() == 'GET') {
       is_.warn('$where has no schema/mock_response, a GET will return void.');
+    }
+  }
+
+  for (final e in c.errorHandling.entries) {
+    final where = 'error_handling.${e.key}';
+    if (int.tryParse(e.key) == null) {
+      is_.err('$where: the key must be an HTTP status code such as 404.');
+    }
+    final ex = e.value is Map ? (e.value! as Map)['exception'] : null;
+    if (ex is! String || !RegExp(r'^[A-Z]\w*$').hasMatch(ex)) {
+      is_.err(
+        '$where.exception must be a class name such as NotFoundException.',
+      );
+    } else if (ex == 'NetworkException') {
+      is_.err(
+        '$where.exception "NetworkException" is already used for offline errors.',
+      );
     }
   }
 

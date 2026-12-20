@@ -30,11 +30,13 @@ api_sources:
 | `operationId` (else `<method> <path>`) | Endpoint / method name (de-duplicated with `2`, `3`…) |
 | `parameters` (path, query; path-item level included) | `path_params`, `query_params` (`?` unless `required`) |
 | `requestBody` (`json`, `multipart/form-data`, `x-www-form-urlencoded`) / Swagger `body`, `formData` | `body_params` (`format: binary` / `type: file` → `File`) |
+| `anyOf`/`oneOf` of one type and `null`, `type: [X, "null"]` | The type, nullable |
 | `200` → `201` → `202` → `default` → first `2xx` response schema | `schema:` (`$ref`/`allOf` resolved; recursion cut to `Map`) |
 | `security` | `auth:`: explicit `auth_map` → a profile named like the scheme → by scheme type (`http bearer`/`oauth2` → `bearer`, `basic`, `apiKey` → `api_key`) → `default_auth`. No security → `guest` |
 
 Notes: properties not in `required` become nullable · `date`/`date-time` → `DateTime` · `enum` → `String` ·
-`oneOf`/`anyOf` → `dynamic` · non-object request bodies are skipped with a warning (declare
+other `oneOf`/`anyOf` → `dynamic` · a name used by both the path and the body becomes `id` and `bodyId` ·
+required header parameters and external `$ref`s produce a warning · non-object request bodies are skipped with a warning (declare
 `body_params` yourself) · model class names derive from the endpoint, not from `$ref` names.
 
 ## Postman Collection v2.1
